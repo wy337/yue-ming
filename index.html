@@ -1,666 +1,1091 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>月命 · 潜意识解析</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&display=swap');
-        
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
-        body {
-            background-color: #030206;
-            background-image: radial-gradient(circle at center, #08040e 0%, #030206 100%);
-            color: #b8b2c4; 
-            font-family: 'Noto Serif SC', serif;
-            height: 100vh;
-            display: flex;
-            overflow: hidden;
-            position: relative;
-            letter-spacing: 0.05em;
-        }
-
-        #spaceCanvas {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        .layout {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            z-index: 10;
-        }
-
-        .left-panel {
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 2rem;
-        }
-
-        .right-panel {
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            perspective: 1200px;
-        }
-
-        @media (max-width: 850px) {
-            .layout { flex-direction: column; }
-            .left-panel { flex: 2; z-index: 10; padding-top: 5vh; }
-            .right-panel { 
-                position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-                z-index: 1; opacity: 0.35; pointer-events: none;
-            }
-        }
-
-        .container {
-            width: 100%;
-            max-width: 420px;
-            text-align: center;
-            opacity: 0;
-            transition: opacity 1s ease, transform 1s ease;
-            transform: translateY(20px);
-        }
-        .container.show { opacity: 1; transform: translateY(0); }
-
-        h1 { font-size: 3rem; font-weight: 300; letter-spacing: 1rem; margin-bottom: 1rem; color: #fff; text-shadow: 0 0 20px rgba(160, 120, 200, 0.6); }
-        .subtitle { font-size: 0.85rem; color: #8a7f9c; margin-bottom: 3.5rem; letter-spacing: 0.4rem; }
-        
-        .btn {
-            background: rgba(20, 15, 30, 0.6); border: 1px solid rgba(160, 120, 200, 0.4);
-            color: #d0c8e0; padding: 1rem 3rem; font-size: 0.95rem; font-family: inherit;
-            letter-spacing: 0.3rem; cursor: pointer; transition: all 0.4s ease;
-            backdrop-filter: blur(4px);
-        }
-        .btn:hover { border-color: #fff; color: #fff; box-shadow: 0 0 20px rgba(160, 120, 200, 0.4); background: rgba(40, 25, 60, 0.8); }
-
-        .question-box { display: none; flex-direction: column; gap: 1.5rem; text-align: left; }
-        .question-text { font-size: 1.15rem; line-height: 1.9; margin-bottom: 1rem; min-height: 80px; color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.8); }
-        .option {
-            background: rgba(30, 20, 45, 0.7); border: 1px solid rgba(255,255,255,0.08);
-            padding: 1.2rem 1.5rem; cursor: pointer; transition: all 0.3s ease;
-            font-size: 0.95rem; line-height: 1.6; border-radius: 4px; color: #ccc;
-            backdrop-filter: blur(8px);
-        }
-        .option:hover { background: rgba(60, 40, 90, 0.9); border-color: rgba(160, 120, 200, 0.8); color: #fff; transform: translateX(5px); }
-
-        .result-box { display: none; flex-direction: column; align-items: center; }
-        .result-title { font-size: 1.8rem; color: #fff; margin-bottom: 1rem; letter-spacing: 0.3rem; text-shadow: 0 0 15px rgba(255,255,255,0.4); }
-        .result-text {
-            font-size: 0.9rem; line-height: 2; color: #c0b8d0; text-align: justify;
-            background: rgba(10, 5, 20, 0.6); padding: 1.5rem; border-radius: 4px;
-            border-left: 2px solid rgba(160, 120, 200, 0.6); min-height: 240px;
-            backdrop-filter: blur(10px);
-        }
-
-        .loading-box { display: none; flex-direction: column; align-items: center; gap: 1.5rem; }
-        .loading-text { font-size: 0.9rem; letter-spacing: 0.2rem; color: #8a7f9c; animation: pulse 2s infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
-
-        .music-toggle {
-            position: absolute; top: 20px; right: 20px;
-            width: 40px; height: 40px;
-            border: 1px solid rgba(160, 120, 200, 0.3); border-radius: 50%;
-            display: flex; justify-content: center; align-items: center;
-            cursor: pointer; z-index: 20; background: rgba(20, 15, 30, 0.6);
-        }
-        .music-toggle svg { width: 18px; height: 18px; fill: #b8b2c4; }
-        .music-toggle.playing svg { fill: #fff; }
-        .music-toggle .slash { display: none; stroke: #b8b2c4; stroke-width: 2; }
-        .music-toggle.paused .slash { display: block; }
-
-        .astrolabe-container {
-            width: 600px; height: 600px;
-            position: relative;
-            display: flex; justify-content: center; align-items: center;
-            transform-style: preserve-3d;
-            transition: transform 0.1s ease-out;
-        }
-
-        #three-canvas {
-            position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 300px; height: 300px;
-            z-index: 10;
-            pointer-events: none;
-        }
-
-        .pedestal {
-            position: absolute;
-            bottom: 20px; left: 50%;
-            transform: translateX(-50%) rotateX(75deg);
-            width: 380px; height: 380px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(30, 15, 50, 0.8) 0%, rgba(5, 2, 10, 0.9) 60%, transparent 80%);
-            box-shadow: inset 0 0 40px rgba(0,0,0,1), 0 20px 50px rgba(0,0,0,0.9);
-            border: 1px solid rgba(160, 120, 200, 0.15);
-            z-index: 1;
-        }
-
-        .sphere-wrapper {
-            width: 100%; height: 100%;
-            position: relative;
-            transform-style: preserve-3d;
-            animation: floatInstrument 10s ease-in-out infinite alternate;
-            z-index: 2;
-        }
-
-        .ring {
-            position: absolute; top: 50%; left: 50%;
-            border-radius: 50%;
-            transform-style: preserve-3d;
-            z-index: 5;
-        }
-
-        .ring-outer {
-            width: 420px; height: 420px;
-            margin: -210px 0 0 -210px;
-            border: 2px solid rgba(180, 150, 100, 0.3);
-            box-shadow: 0 0 25px rgba(180, 150, 100, 0.15), inset 0 0 20px rgba(180, 150, 100, 0.1);
-            animation: spinZ 50s linear infinite;
-        }
-        .ring-outer::before {
-            content: ''; position: absolute; inset: -5px; border-radius: 50%;
-            background: repeating-conic-gradient(
-                from 0deg,
-                transparent 0deg, transparent 1.5deg,
-                rgba(200, 180, 150, 0.7) 1.5deg, rgba(200, 180, 150, 0.7) 2.5deg
-            );
-            -webkit-mask: radial-gradient(transparent 70%, #000 71%, #000 72%, transparent 73%);
-        }
-        .ring-outer::after {
-            content: ''; position: absolute; inset: 15px; border-radius: 50%;
-            border: 1px solid rgba(220, 190, 120, 0.2);
-        }
-
-        .ring-mid {
-            width: 360px; height: 360px;
-            margin: -180px 0 0 -180px;
-            border: 1px solid rgba(160, 120, 200, 0.5);
-            transform: rotateX(65deg) rotateY(30deg);
-            animation: spinZReverse 30s linear infinite;
-            box-shadow: 0 0 20px rgba(160, 120, 200, 0.3);
-        }
-
-        .ring-inner {
-            width: 280px; height: 280px;
-            margin: -140px 0 0 -140px;
-            border: 1px solid rgba(180, 200, 230, 0.4);
-            transform: rotateX(80deg) rotateY(-40deg);
-            animation: spinZ 20s linear infinite;
-            box-shadow: inset 0 0 15px rgba(180, 200, 230, 0.2);
-        }
-        .ring-inner::before {
-            content: ''; position: absolute; inset: 8px; border-radius: 50%;
-            border: 1px dashed rgba(180, 200, 230, 0.3);
-        }
-
-        .ring-equator {
-            width: 390px; height: 390px;
-            margin: -195px 0 0 -195px;
-            transform: rotateX(85deg);
-            border: 1px solid rgba(255,255,255,0.1);
-            animation: spinZ 60s linear infinite;
-        }
-
-        .pointer {
-            position: absolute; top: 50%; left: 50%;
-            width: 200px; height: 1px;
-            margin-top: -0.5px;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7));
-            transform-origin: 0 50%;
-            animation: sweepPointer 8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-            z-index: 12;
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-        }
-        .pointer::after {
-            content: ''; position: absolute; right: 0; top: -3px;
-            width: 6px; height: 6px; border-radius: 50%;
-            background: #fff; box-shadow: 0 0 15px #fff;
-        }
-
-        .dust {
-            position: absolute; border-radius: 50%; background: #fff;
-            box-shadow: 0 0 10px 2px rgba(160,120,200,0.8);
-            animation: floatDust 6s ease-in-out infinite alternate;
-        }
-        .d1 { top: 15%; left: 25%; width: 4px; height: 4px; }
-        .d2 { top: 75%; left: 85%; width: 2px; height: 2px; animation-delay: 2s;}
-        .d3 { top: 85%; left: 15%; width: 3px; height: 3px; animation-delay: 4s;}
-
-        @keyframes floatInstrument { 
-            0%, 100% { transform: translateY(0) rotateX(10deg); } 
-            50% { transform: translateY(-15px) rotateX(15deg); } 
-        }
-        @keyframes spinZ { 100% { transform: rotateZ(360deg); } }
-        @keyframes spinZReverse { 100% { transform: rotateZ(-360deg); } }
-        @keyframes sweepPointer { 0% { transform: rotateZ(0deg); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: rotateZ(360deg); opacity: 0; } }
-        @keyframes floatDust {
-            0% { transform: translateY(0) scale(1); opacity: 0.2; }
-            100% { transform: translateY(-20px) scale(1.5); opacity: 0.8; }
-        }
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>月命 · 潜意识解析</title>
+<style>
+/* SECTION: base */
+* { margin:0; padding:0; box-sizing:border-box; }
+:root{
+  --bg-deep:#04070f;
+  --bg-mid:#0a1226;
+  --ink:#c8cdd9;
+  --ink-dim:#7d8698;
+  --brass:#c9a86a;
+  --brass-hi:#f0d9a0;
+  --brass-lo:#6b5226;
+  --accent:#9db4e8;
+  --accent-soft:rgba(157,180,232,.35);
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+}
+html,body{ height:100%; }
+body{
+  background:var(--bg-deep);
+  color:var(--ink);
+  font-family:var(--serif);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* SECTION: scene-layers */
+#spaceCanvas{ position:fixed; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; transition:opacity 4s ease; }
+.vignette{
+  position:fixed; inset:0; z-index:40; pointer-events:none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 45%, transparent 45%, rgba(2,3,8,.62) 100%),
+    linear-gradient(to bottom, rgba(2,3,8,.5), transparent 12%, transparent 88%, rgba(2,3,8,.6));
+}
+.grain{
+  position:fixed; inset:-60px; z-index:41; pointer-events:none;
+  opacity:.07; mix-blend-mode:overlay;
+  animation:grainShift .8s steps(3) infinite;
+}
+@keyframes grainShift{
+  0%{ transform:translate(0,0); } 33%{ transform:translate(-24px,14px); }
+  66%{ transform:translate(18px,-20px); } 100%{ transform:translate(0,0); }
+}
+/* SECTION: candles */
+.candles{ position:fixed; bottom:-6px; z-index:5; pointer-events:none; opacity:.9; }
+.candles.left{ left:2vw; } .candles.right{ right:2vw; transform:scaleX(-1); }
+.candles svg{ display:block; width:clamp(120px,16vw,230px); height:auto; }
+.flame{ transform-origin:center bottom; animation:flick 2.6s ease-in-out infinite; }
+.flame.f2{ animation-duration:3.4s; animation-delay:-.9s; }
+.flame.f3{ animation-duration:2.1s; animation-delay:-1.6s; }
+@keyframes flick{
+  0%,100%{ transform:scaleY(1) scaleX(1); opacity:.95; }
+  30%{ transform:scaleY(1.12) scaleX(.92); opacity:1; }
+  55%{ transform:scaleY(.9) scaleX(1.06); opacity:.85; }
+  78%{ transform:scaleY(1.06) scaleX(.96); opacity:.98; }
+}
+.candle-halo{ animation:haloFlick 3.1s ease-in-out infinite; }
+@keyframes haloFlick{ 0%,100%{opacity:.55;} 40%{opacity:.8;} 70%{opacity:.45;} }
+/* SECTION: layout */
+.layout{ position:relative; z-index:10; display:flex; width:100%; height:100%; }
+.left-panel{
+  flex:1.05; min-width:0; display:flex; justify-content:center;
+  padding:clamp(1.2rem,4vw,3.5rem); overflow-y:auto;
+}
+.right-panel{ flex:1; min-width:0; display:flex; justify-content:center; align-items:center; position:relative; }
+.container{
+  width:100%; max-width:460px; text-align:center; margin:auto;
+  opacity:0; transform:translateY(26px); pointer-events:none;
+  transition:opacity 1.1s ease, transform 1.1s ease;
+  position:absolute; visibility:hidden;
+}
+.container.show{ opacity:1; transform:translateY(0); pointer-events:auto; position:relative; visibility:visible; }
+/* SECTION: home */
+.eyebrow{
+  font-size:.68rem; letter-spacing:.52em; color:var(--brass);
+  text-transform:uppercase; margin-bottom:1.6rem; opacity:.85;
+}
+h1{
+  font-size:clamp(2.6rem,7vw,4rem); font-weight:500; color:#f4f1e8;
+  letter-spacing:.42em; text-indent:.42em; margin-bottom:1.1rem;
+  text-shadow:0 0 34px rgba(201,168,106,.35), 0 2px 18px rgba(0,0,0,.8);
+}
+.ornament{ display:flex; align-items:center; gap:.8rem; justify-content:center; margin:0 auto 1.4rem; width:70%; }
+.ornament .line{ flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--brass),transparent); opacity:.6; }
+.ornament .diamond{ width:7px; height:7px; background:var(--brass); transform:rotate(45deg); box-shadow:0 0 10px rgba(201,168,106,.8); }
+.subtitle{ font-size:.86rem; color:var(--ink-dim); letter-spacing:.4em; text-indent:.4em; margin-bottom:3rem; }
+.btn{
+  background:linear-gradient(180deg, rgba(30,26,18,.85), rgba(14,12,8,.9));
+  border:1px solid rgba(201,168,106,.55); color:#e8dcbf;
+  padding:1rem 3.2rem; font-size:.95rem; font-family:inherit;
+  letter-spacing:.34em; text-indent:.34em; cursor:pointer;
+  transition:all .45s ease; position:relative; min-height:48px;
+}
+.btn::before,.btn::after{
+  content:""; position:absolute; width:8px; height:8px; border:1px solid var(--brass); opacity:.8;
+}
+.btn::before{ top:-4px; left:-4px; border-right:none; border-bottom:none; }
+.btn::after{ bottom:-4px; right:-4px; border-left:none; border-top:none; }
+.btn:hover{ border-color:var(--brass-hi); color:#fff; box-shadow:0 0 26px rgba(201,168,106,.35), inset 0 0 18px rgba(201,168,106,.12); }
+/* SECTION: question */
+.progress-wrap{ margin-bottom:2.2rem; text-align:left; }
+.progress-label{ display:flex; justify-content:space-between; font-size:.7rem; letter-spacing:.3em; color:var(--brass); margin-bottom:.6rem; }
+.progress-track{ height:1px; background:rgba(201,168,106,.18); }
+.progress-fill{ height:100%; width:0%; background:linear-gradient(90deg,var(--brass-lo),var(--brass-hi)); box-shadow:0 0 8px rgba(240,217,160,.7); transition:width .6s ease; }
+.question-box{ display:flex; flex-direction:column; gap:1.1rem; text-align:left; }
+.question-text{
+  font-size:clamp(1.02rem,2.4vw,1.2rem); line-height:2; color:#f0ede4;
+  margin-bottom:.8rem; min-height:5.4em; text-shadow:0 2px 10px rgba(0,0,0,.85);
+}
+.option{
+  background:linear-gradient(180deg, rgba(16,20,34,.72), rgba(8,10,20,.78));
+  border:1px solid rgba(201,168,106,.16); border-left:2px solid rgba(201,168,106,.45);
+  padding:1.15rem 1.4rem; cursor:pointer; transition:all .35s ease;
+  font-size:.94rem; line-height:1.8; color:#c4c9d6; min-height:48px;
+  backdrop-filter:blur(6px);
+}
+.option:hover{ border-color:rgba(240,217,160,.6); border-left-color:var(--brass-hi); color:#fff; transform:translateX(6px); box-shadow:0 6px 24px rgba(0,0,0,.5), 0 0 18px rgba(201,168,106,.12); }
+.option.picked{ border-color:var(--brass-hi); color:#fff; background:rgba(60,48,26,.55); box-shadow:0 0 26px rgba(201,168,106,.3); }
+/* SECTION: loading */
+.loading-box{ display:flex; flex-direction:column; align-items:center; gap:1.8rem; }
+.loading-ring{ width:74px; height:74px; border-radius:50%; border:1px solid rgba(201,168,106,.25); border-top-color:var(--brass-hi); animation:spin 1.6s linear infinite; position:relative; }
+.loading-ring::after{ content:""; position:absolute; inset:9px; border-radius:50%; border:1px solid rgba(157,180,232,.2); border-bottom-color:var(--accent); animation:spinRev 2.4s linear infinite; }
+.loading-text{ font-size:.88rem; letter-spacing:.3em; color:var(--ink-dim); animation:pulse 2.2s ease-in-out infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+@keyframes spinRev{ to{ transform:rotate(-360deg); } }
+@keyframes pulse{ 0%,100%{opacity:.35;} 50%{opacity:1;} }
+/* SECTION: result */
+.result-box{ display:flex; flex-direction:column; align-items:center; }
+.result-kicker{ font-size:.62rem; letter-spacing:.6em; text-indent:.6em; color:rgba(201,168,106,.75); margin-bottom:1.2rem; opacity:0; animation:fadeUp 2.4s ease .2s forwards; }
+.result-title{
+  font-size:clamp(1.7rem,4.6vw,2.3rem); color:#e9e6dc; letter-spacing:.3em; text-indent:.3em;
+  margin-bottom:.7rem; text-shadow:0 0 30px var(--accent-soft);
+  opacity:0; animation:titleCondense 3s ease .5s forwards;
+}
+@keyframes titleCondense{
+  0%{ opacity:0; letter-spacing:.85em; filter:blur(9px); }
+  100%{ opacity:1; letter-spacing:.3em; filter:blur(0); }
+}
+@keyframes fadeUp{ 0%{opacity:0; transform:translateY(10px);} 100%{opacity:1; transform:none;} }
+@keyframes emerge{ 0%{opacity:0; filter:blur(7px); transform:translateY(9px);} 100%{opacity:1; filter:blur(0); transform:none;} }
+.result-sub{ font-size:.76rem; letter-spacing:.4em; text-indent:.4em; color:#6a7180; margin-bottom:2.2rem; opacity:0; animation:fadeUp 2.4s ease 1.4s forwards; }
+.result-text{ font-size:.9rem; line-height:2.3; color:#a9aeb9; text-align:justify; }
+.result-text p{ margin-bottom:1.3em; opacity:0; animation:emerge 2.6s ease forwards; }
+.result-text p:last-child{ margin-bottom:0; }
+.advice{
+  margin-top:1.6em; padding-top:1.2em; text-align:left;
+  border-top:1px solid rgba(201,168,106,.22);
+  color:#8b91a0; font-size:.84rem; line-height:2.1;
+  opacity:0; animation:emerge 2.6s ease forwards;
+}
+.advice .tag{ display:block; font-size:.6rem; letter-spacing:.5em; color:rgba(201,168,106,.7); margin-bottom:.6em; }
+.micro-step{
+  margin-top:1.8rem; width:100%; text-align:left;
+  font-size:.78rem; line-height:2; color:#767d8c;
+  opacity:0; animation:fadeUp 2.4s ease forwards;
+}
+.micro-step .tag{ display:block; font-size:.6rem; letter-spacing:.5em; color:var(--accent); opacity:.8; margin-bottom:.5em; }
+.sigils{ display:flex; justify-content:center; gap:2.4rem; margin-top:2.2rem; opacity:0; animation:fadeUp 2.6s ease forwards; }
+.sigil{ display:flex; flex-direction:column; align-items:center; gap:.55rem; }
+.sigil .orb{
+  width:11px; height:11px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(255,255,255,.25) 55%, rgba(0,0,0,.7));
+  box-shadow:0 0 12px currentColor;
+}
+.sigil .sname{ font-size:.6rem; letter-spacing:.3em; text-indent:.3em; color:#565d6b; }
+.result-note{ margin-top:2.2rem; font-size:.6rem; line-height:2; letter-spacing:.14em; color:#474d59; }
+.result-box .btn{ margin-top:2.2rem; opacity:.85; }
+body.revealed .vignette{
+  background:
+    radial-gradient(ellipse 115% 85% at 50% 45%, transparent 36%, rgba(1,2,6,.82) 100%),
+    linear-gradient(to bottom, rgba(1,2,6,.62), transparent 14%, transparent 86%, rgba(1,2,6,.72));
+}
+body.revealed #spaceCanvas{ opacity:.78; }
+/* SECTION: moon-stage */
+.moon-stage{ width:min(82vmin,680px); aspect-ratio:1; position:relative; animation:floatStage 12s ease-in-out infinite alternate; }
+@keyframes floatStage{ 0%{ transform:translateY(6px); } 100%{ transform:translateY(-10px); } }
+#moonCanvas{ position:absolute; inset:11%; width:78%; height:78%; }
+.astrolabe-svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.spin-slow{ transform-origin:300px 300px; animation:spin 90s linear infinite; }
+.spin-reverse{ transform-origin:300px 300px; animation:spinRev 60s linear infinite; }
+.spin-fast{ transform-origin:300px 300px; animation:spin 38s linear infinite; }
+.pointer-group{ transform-origin:300px 300px; animation:sweep 14s cubic-bezier(.45,0,.25,1) infinite; }
+@keyframes sweep{ 0%{ transform:rotate(0deg); opacity:0; } 12%{opacity:.9;} 88%{opacity:.9;} 100%{ transform:rotate(360deg); opacity:0; } }
+.loading-active .pointer-group{ animation-duration:3.2s; }
+.loading-active .spin-fast{ animation-duration:6s; }
+.accent-stroke{ stroke:var(--accent); transition:stroke 1.6s ease; }
+/* SECTION: music */
+.music-btn{
+  position:fixed; top:18px; right:18px; width:46px; height:46px;
+  border:1px solid rgba(201,168,106,.4); border-radius:50%;
+  display:flex; justify-content:center; align-items:center; cursor:pointer;
+  z-index:50; background:rgba(10,12,20,.75); transition:all .3s; backdrop-filter:blur(4px);
+}
+.music-btn:hover{ border-color:var(--brass-hi); box-shadow:0 0 16px rgba(201,168,106,.35); }
+.music-btn svg{ width:19px; height:19px; fill:#8b93a6; transition:fill .3s; }
+.music-btn.playing svg{ fill:var(--brass-hi); animation:pulseMusic 1.4s ease-in-out infinite alternate; }
+@keyframes pulseMusic{ to{ transform:scale(1.12); } }
+/* SECTION: responsive */
+@media (max-width:880px){
+  .layout{ flex-direction:column; }
+  .right-panel{ flex:none; height:44vh; min-height:280px; order:-1; }
+  .moon-stage{ width:min(64vmin,44vh); }
+  .left-panel{ flex:1; align-items:flex-start; padding-top:.6rem; }
+  .container{ max-width:520px; }
+  .question-text{ min-height:0; }
+  .option{ font-size:1rem; }
+  .candles svg{ width:110px; }
+  h1{ letter-spacing:.3em; text-indent:.3em; }
+}
+@media (prefers-reduced-motion:reduce){
+  .spin-slow,.spin-reverse,.spin-fast,.pointer-group,.grain,.moon-stage,.flame,.candle-halo{ animation:none !important; }
+  .result-kicker,.result-title,.result-sub,.result-text p,.advice,.micro-step,.sigils{ animation:none !important; opacity:1 !important; filter:none !important; }
+}
+</style>
 </head>
 <body>
-    <canvas id="spaceCanvas"></canvas>
+<!-- SECTION: scene -->
+<canvas id="spaceCanvas"></canvas>
+<div class="vignette"></div>
+<div class="grain" id="grain"></div>
 
-    <div class="music-toggle paused" id="musicBtn" onclick="toggleMusic()">
-        <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/><line class="slash" x1="3" y1="21" x2="21" y2="3" /></svg>
+<!-- SECTION: candles -->
+<div class="candles left" aria-hidden="true">
+  <svg viewBox="0 0 220 260">
+    <defs>
+      <linearGradient id="waxG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#8f9bb4"/><stop offset=".45" stop-color="#e8ecf4"/><stop offset="1" stop-color="#6f7a92"/>
+      </linearGradient>
+      <radialGradient id="flameG"><stop offset="0" stop-color="#fff6d8"/><stop offset=".5" stop-color="#ffc46a"/><stop offset="1" stop-color="rgba(255,140,50,0)"/></radialGradient>
+      <radialGradient id="haloG"><stop offset="0" stop-color="rgba(255,180,90,.5)"/><stop offset="1" stop-color="rgba(255,150,60,0)"/></radialGradient>
+      <linearGradient id="stickG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#3a2c14"/><stop offset=".5" stop-color="#c9a86a"/><stop offset="1" stop-color="#4a3818"/>
+      </linearGradient>
+    </defs>
+    <g class="candle-halo"><circle cx="46" cy="120" r="52" fill="url(#haloG)"/><circle cx="120" cy="70" r="60" fill="url(#haloG)"/><circle cx="184" cy="140" r="46" fill="url(#haloG)"/></g>
+    <g><rect x="40" y="132" width="12" height="70" rx="4" fill="url(#waxG)"/><rect x="43" y="202" width="6" height="34" fill="url(#stickG)"/><ellipse cx="46" cy="238" rx="20" ry="6" fill="url(#stickG)"/>
+      <g class="flame"><ellipse cx="46" cy="120" rx="9" ry="17" fill="url(#flameG)"/><ellipse cx="46" cy="124" rx="3.4" ry="7" fill="#fff8e2"/></g></g>
+    <g><rect x="113" y="84" width="14" height="92" rx="5" fill="url(#waxG)"/><rect x="117" y="176" width="6" height="46" fill="url(#stickG)"/><ellipse cx="120" cy="224" rx="24" ry="7" fill="url(#stickG)"/>
+      <g class="flame f2"><ellipse cx="120" cy="70" rx="10" ry="20" fill="url(#flameG)"/><ellipse cx="120" cy="75" rx="3.8" ry="8" fill="#fff8e2"/></g></g>
+    <g><rect x="179" y="150" width="10" height="56" rx="4" fill="url(#waxG)"/><rect x="182" y="206" width="5" height="30" fill="url(#stickG)"/><ellipse cx="184" cy="238" rx="17" ry="5" fill="url(#stickG)"/>
+      <g class="flame f3"><ellipse cx="184" cy="140" rx="8" ry="14" fill="url(#flameG)"/><ellipse cx="184" cy="143" rx="3" ry="6" fill="#fff8e2"/></g></g>
+  </svg>
+</div>
+<div class="candles right" aria-hidden="true">
+  <svg viewBox="0 0 220 260">
+    <g class="candle-halo"><circle cx="46" cy="120" r="52" fill="url(#haloG)"/><circle cx="120" cy="70" r="60" fill="url(#haloG)"/><circle cx="184" cy="140" r="46" fill="url(#haloG)"/></g>
+    <g><rect x="40" y="132" width="12" height="70" rx="4" fill="url(#waxG)"/><rect x="43" y="202" width="6" height="34" fill="url(#stickG)"/><ellipse cx="46" cy="238" rx="20" ry="6" fill="url(#stickG)"/>
+      <g class="flame f2"><ellipse cx="46" cy="120" rx="9" ry="17" fill="url(#flameG)"/><ellipse cx="46" cy="124" rx="3.4" ry="7" fill="#fff8e2"/></g></g>
+    <g><rect x="113" y="84" width="14" height="92" rx="5" fill="url(#waxG)"/><rect x="117" y="176" width="6" height="46" fill="url(#stickG)"/><ellipse cx="120" cy="224" rx="24" ry="7" fill="url(#stickG)"/>
+      <g class="flame"><ellipse cx="120" cy="70" rx="10" ry="20" fill="url(#flameG)"/><ellipse cx="120" cy="75" rx="3.8" ry="8" fill="#fff8e2"/></g></g>
+    <g><rect x="179" y="150" width="10" height="56" rx="4" fill="url(#waxG)"/><rect x="182" y="206" width="5" height="30" fill="url(#stickG)"/><ellipse cx="184" cy="238" rx="17" ry="5" fill="url(#stickG)"/>
+      <g class="flame f3"><ellipse cx="184" cy="140" rx="8" ry="14" fill="url(#flameG)"/><ellipse cx="184" cy="143" rx="3" ry="6" fill="#fff8e2"/></g></g>
+  </svg>
+</div>
+
+<!-- SECTION: music -->
+<div class="music-btn" id="musicBtn" title="播放 / 暂停环境音" role="button" tabindex="0" aria-label="播放或暂停环境音">
+  <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+</div>
+
+<!-- SECTION: layout -->
+<div class="layout" id="layout">
+  <div class="left-panel">
+    <div class="container show" id="homeScreen">
+      <p class="eyebrow">Lunar Destiny · Subconscious Atlas</p>
+      <h1>月 命</h1>
+      <div class="ornament"><span class="line"></span><span class="diamond"></span><span class="line"></span></div>
+      <p class="subtitle">凝视深渊，窥探潜意识</p>
+      <button class="btn" id="startBtn">抽 取 命 轨</button>
     </div>
 
-    <!-- 替换为稳定免版权音乐 CDN -->
-    <audio id="bgm" loop>
-        <source src="https://cdn.pixabay.com/download/audio/2022/10/25/audio_946bcb6737.mp3?filename=ambient-piano-amp-strings-10711.mp3" type="audio/mpeg">
-    </audio>
-
-    <div class="layout">
-        <div class="left-panel">
-            <div class="container show" id="homeScreen">
-                <h1>月 命</h1>
-                <p class="subtitle">凝视深渊，窥探潜意识</p>
-                <button class="btn" onclick="startTest()">抽 取 命 轨</button>
-            </div>
-
-            <div class="container" id="questionScreen">
-                <div class="question-box" id="qBox">
-                    <p class="question-text" id="questionText"></p>
-                    <div class="option" id="optionA" onclick="selectOption('A')"></div>
-                    <div class="option" id="optionB" onclick="selectOption('B')"></div>
-                </div>
-            </div>
-
-            <div class="container" id="loadingScreen">
-                <div class="loading-box" id="lBox" style="display:flex;">
-                    <p class="loading-text" id="loadingText">正在解析命轨碎片...</p>
-                </div>
-            </div>
-
-            <div class="container" id="resultScreen">
-                <div class="result-box" id="rBox">
-                    <h2 class="result-title" id="resultTitle"></h2>
-                    <div class="result-text" id="resultText"></div>
-                    <button class="btn" onclick="location.reload()" style="margin-top: 2rem;">重返迷雾</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="right-panel">
-            <div class="astrolabe-container" id="astrolabe">
-                <div class="pedestal"></div>
-                
-                <div class="sphere-wrapper">
-                    <div class="dust d1"></div>
-                    <div class="dust d2"></div>
-                    <div class="dust d3"></div>
-
-                    <div class="ring ring-outer"></div>
-                    <div class="ring ring-mid"></div>
-                    <div class="ring ring-inner"></div>
-                    <div class="ring ring-equator"></div>
-                    
-                    <div id="three-canvas"></div>
-                    
-                    <div class="pointer"></div>
-                </div>
-            </div>
-        </div>
+    <div class="container" id="questionScreen">
+      <div class="progress-wrap">
+        <div class="progress-label"><span>命 轨</span><span id="progressNum">01 / 08</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="question-box">
+        <p class="question-text" id="questionText"></p>
+        <div class="option" id="optionA" role="button" tabindex="0"></div>
+        <div class="option" id="optionB" role="button" tabindex="0"></div>
+      </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <div class="container" id="loadingScreen">
+      <div class="loading-box">
+        <div class="loading-ring"></div>
+        <p class="loading-text" id="loadingText">正在解析命轨碎片…</p>
+      </div>
+    </div>
 
-    <script>
-        const questionBank = [
-            { text: "深夜你躺在床上，大脑却不肯安静。那些反复浮现的念头，最接近哪一种？", A: { text: "“我是不是又做错了什么。”", trait: "burnout" }, B: { text: "“明天还有那么多事，我应付得来吗。”", trait: "burnout" } },
-            { text: "如果可以把一种感受从身体里抽出来装进瓶子，你最想抽走的是？", A: { text: "那种“快要被压垮”的沉重感", trait: "burnout" }, B: { text: "那种“没有人在意”的空洞感", trait: "isolation" } },
-            { text: "计划已经列好很久了，但你一直没有开始。真正的原因是？", A: { text: "你害怕开始之后发现自己做不好", trait: "burnout" }, B: { text: "你在等一个“状态对了”的瞬间，但它一直没来", trait: "action" } },
-            { text: "你发现自己一直在绕同一个圈。你的反应是？", A: { text: "停下来，第一次认真看这个圈的形状", trait: "action" }, B: { text: "继续走，因为停下意味着承认自己迷路了", trait: "burnout" } },
-            { text: "你正在经历一种无形的疲惫，你觉得它最像什么？", A: { text: "像陷在泥沼里，越挣扎陷得越深", trait: "burnout" }, B: { text: "像戴着面具，连呼吸都觉得费力", trait: "isolation" } },
-            { text: "当周围突然安静下来时，你通常会感到？", A: { text: "一种无处遁形的焦虑和空虚", trait: "burnout" }, B: { text: "终于松了一口气，希望别被打扰", trait: "isolation" } },
-            { text: "面对突如其来的夸奖，你的第一反应是？", A: { text: "恐慌，觉得对方只是没看到我糟糕的一面", trait: "burnout" }, B: { text: "戒备，猜测对方是不是有什么目的", trait: "isolation" } },
-            { text: "如果有一面能照出你内心的镜子，你害怕看到什么？", A: { text: "一个已经千疮百孔、脆弱不堪的灵魂", trait: "burnout" }, B: { text: "一片深不见底的漆黑，什么都没有", trait: "isolation" } },
-            { text: "你对自己最严厉的惩罚通常是什么？", A: { text: "不断回想过去的错误，反复折磨自己", trait: "burnout" }, B: { text: "剥夺自己获得快乐和休息的权利", trait: "burnout" } },
-            { text: "最近一次感到“真正放松”是什么时候？", A: { text: "很久以前了，几乎想不起来", trait: "burnout" }, B: { text: "只有在彻底累倒、断片的那一刻", trait: "burnout" } },
-            { text: "你觉得自己的情绪像个什么？", A: { text: "一个随时会引爆的定时炸弹", trait: "burnout" }, B: { text: "一片死寂的、不再泛起波澜的死水", trait: "isolation" } },
-            { text: "如果可以，你最想对现在的自己说一句什么？", A: { text: "“别再硬撑了，你真的很累了。”", trait: "burnout" }, B: { text: "“你到底想要什么？我都快不认识你了。”", trait: "desire" } },
-            { text: "有人试图走近你，你的下意识动作是？", A: { text: "后退半步，先观察对方的目的", trait: "isolation" }, B: { text: "伸出手，但心里清楚自己随时会收回", trait: "isolation" } },
-            { text: "你最常对自己说的一句话，更接近哪一种？", A: { text: "“算了，说了也没人懂。”", trait: "isolation" }, B: { text: "“再撑一下，也许明天会不一样。”", trait: "burnout" } },
-            { text: "深夜你收到一条来自陌生号码的消息，只有一句话：“我知道你在想什么。”你会？", A: { text: "立刻回复：“你是谁。”", trait: "action" }, B: { text: "盯着屏幕，等对方先说更多", trait: "isolation" } },
-            { text: "你被要求在一张白纸上画出“此刻的自己”。你的笔会先落在？", A: { text: "纸的边缘，画一个很小的人", trait: "isolation" }, B: { text: "纸的中央，用力画下一道很深的线", trait: "desire" } },
-            { text: "如果“月命”给你一个短暂的超能力，你选？", A: { text: "让某个人在下一秒想起你", trait: "desire" }, B: { text: "让自己在下一秒彻底消失，不被任何人察觉", trait: "isolation" } },
-            { text: "你在一片雾中行走，前方出现两个影子。你更想走向？", A: { text: "那个站在原地、沉默不动的影子", trait: "isolation" }, B: { text: "那个正在朝你伸出手的影子", trait: "desire" } },
-            { text: "在一场喧闹的聚会中，你通常是那个？", A: { text: "在角落里冷眼旁观的人", trait: "isolation" }, B: { text: "强颜欢笑，试图融入却觉得格格不入的人", trait: "burnout" } },
-            { text: "别人对你的评价，最常见的是哪一类？", A: { text: "“你好像总是有心事，很难靠近。”", trait: "isolation" }, B: { text: "“你总是那么懂事，好像什么都不需要。”", trait: "burnout" } },
-            { text: "如果建立亲密关系意味着要展露软弱，你会？", A: { text: "宁愿孤独，也不想冒被伤害的风险", trait: "isolation" }, B: { text: "极度渴望，但又害怕对方接不住真实的自己", trait: "desire" } },
-            { text: "你在一片荒原上发现了一座电话亭，你会打给谁？", A: { text: "打给未来的自己，问问他过得好不好", trait: "action" }, B: { text: "只拿起来听一听里面的忙音", trait: "isolation" } },
-            { text: "当你感到极度委屈时，你会怎么做？", A: { text: "把自己关起来，默默消化所有情绪", trait: "isolation" }, B: { text: "虽然很想哭，但发现连眼泪都流不出来", trait: "burnout" } },
-            { text: "你觉得“灵魂伴侣”存在吗？", A: { text: "存在，但我可能永远遇不到", trait: "desire" }, B: { text: "不存在，人终究是一座座孤岛", trait: "isolation" } },
-            { text: "你最害怕失去什么？", A: { text: "好不容易建立起来的自我防御机制", trait: "isolation" }, B: { text: "对这世界最后的一点点热情和期待", trait: "burnout" } },
-            { text: "一扇门后传来你从未听过的声音，你明知道不该打开，但你的手？", A: { text: "已经放在门把上了，你想知道后面是什么", trait: "desire" }, B: { text: "停在半空，你在和那股冲动角力", trait: "burnout" } },
-            { text: "你心里有一团火，但它烧的不是温暖，而是？", A: { text: "想把眼前的一切推倒重来的破坏欲", trait: "desire" }, B: { text: "想被某个人看见、被某个人选中的灼烧感", trait: "desire" } },
-            { text: "如果能偷走一样东西而不被任何人发现，你会偷？", A: { text: "一个你羡慕已久的人的身份", trait: "desire" }, B: { text: "一段本不属于你的、炽热的记忆", trait: "desire" } },
-            { text: "如果给你一次绝对自由、不用负责的破坏机会，你会？", A: { text: "砸碎所有虚伪的规则和伪装", trait: "desire" }, B: { text: "找个没人的地方，大声尖叫到喉咙出血", trait: "desire" } },
-            { text: "你更容易被哪种人或事吸引？", A: { text: "危险、致命、带有禁忌色彩的事物", trait: "desire" }, B: { text: "纯粹、极致、能把人燃烧殆尽的情感", trait: "desire" } },
-            { text: "午夜梦回，你常常觉得内心的某一部分在？", A: { text: "疯狂地抓挠，想要破体而出", trait: "desire" }, B: { text: "无声地枯萎，慢慢失去了生命力", trait: "burnout" } },
-            { text: "在一段关系中，你最害怕自己变成什么样？", A: { text: "变得失去自我，完全被对方掌控", trait: "desire" }, B: { text: "变得毫无波澜，连占有欲都消失了", trait: "isolation" } },
-            { text: "如果你是一头困兽，你最想挣脱的是什么？", A: { text: "世俗的眼光和强加给我的期待", trait: "desire" }, B: { text: "自己内心深处那个无法逾越的牢笼", trait: "isolation" } },
-            { text: "你觉得野心是一种什么颜色的东西？", A: { text: "猩红色，带着血腥和掠夺的味道", trait: "desire" }, B: { text: "暗金色，需要在黑暗中蛰伏才能发光", trait: "action" } },
-            { text: "在什么样的情况下，你会觉得自己的欲望被满足了？", A: { text: "看着别人因为我而情绪失控", trait: "desire" }, B: { text: "完成了一件极其艰难、只有我能做到的事", trait: "action" } },
-            { text: "如果必须用一种方式来证明你活过，你会选？", A: { text: "刻骨铭心、痛彻心扉地爱过一次", trait: "desire" }, B: { text: "留下一些永不磨灭的思想或作品", trait: "action" } },
-            { text: "当你盯着深渊看时，你觉得深渊想对你说什么？", A: { text: "“跳下来吧，这里有你想要的一切。”", trait: "desire" }, B: { text: "“你已经和我一样漆黑了。”", trait: "burnout" } },
-            { text: "如果现在必须做一件你一直拖延的事，你最先感受到的是？", A: { text: "烦躁，但会硬着头皮动手", trait: "action" }, B: { text: "一种深深的无力感，像身体被灌了铅", trait: "burnout" } },
-            { text: "有人对你说“你变了”。你心里的第一反应是？", A: { text: "“我连自己是谁都快不确定了。”", trait: "burnout" }, B: { text: "“终于有人注意到了。”", trait: "desire" } },
-            { text: "最后，你更愿意相信哪一种关于自己的描述？", A: { text: "一个还在暗处积蓄力量的人", trait: "action" }, B: { text: "一个已经疲惫但还在硬撑的人", trait: "burnout" } },
-            { text: "你面前有一扇锈住的铁门，推开它需要用力。你？", A: { text: "先推一下试试，推不动再想办法", trait: "action" }, B: { text: "站在原地，想象推开门之后会看到什么", trait: "burnout" } },
-            { text: "面对一个完全未知的、充满风险的机会，你会？", A: { text: "先上了再说，车到山前必有路", trait: "action" }, B: { text: "做足最坏的打算，然后彻夜难眠", trait: "burnout" } },
-            { text: "你正在攀登一座没有尽头的黑色山峰，支撑你的信念是？", A: { text: "山顶一定有别人没见过的风景", trait: "action" }, B: { text: "我只是不想烂在半山腰", trait: "isolation" } },
-            { text: "如果要破局，你觉得自己最需要丢掉的是什么？", A: { text: "对完美的执念", trait: "burnout" }, B: { text: "患得患失的犹豫", trait: "action" } },
-            { text: "假设你正处于黎明前最黑的时刻，你会？", A: { text: "闭上眼睛，凭着直觉向前摸索", trait: "action" }, B: { text: "靠在墙上，等待第一缕光出现", trait: "burnout" } },
-            { text: "你更愿意做一把什么样的武器？", A: { text: "未出鞘时隐忍，出鞘则一击必杀的匕首", trait: "action" }, B: { text: "大开大合，哪怕折断也要劈开一切的重剑", trait: "desire" } },
-            { text: "面对一团乱麻的局面，你的第一反应是？", A: { text: "直接找把剪刀，找到线头全部剪断", trait: "action" }, B: { text: "觉得心烦意乱，干脆先扔在一边不管", trait: "burnout" } },
-            { text: "你觉得“宿命”这个词，对你来说意味着什么？", A: { text: "是用来被打破的枷锁", trait: "action" }, B: { text: "是无法逃避、只能承受的洪流", trait: "isolation" } },
-            { text: "如果今天是你生命的最后一天，你更可能会？", A: { text: "去完成一件一直想做但没敢做的事", trait: "action" }, B: { text: "像往常一样度过，假装什么都不会发生", trait: "burnout" } },
-            { text: "把现在的自己比作一只动物，你觉得自己是？", A: { text: "受了伤但依然盯着猎物的狼", trait: "action" }, B: { text: "藏在深海里，靠吃自己情绪的鲸", trait: "isolation" } }
-        ];
+    <div class="container" id="resultScreen">
+      <div class="result-box">
+        <p class="result-kicker" id="resultKicker">YOUR MOON</p>
+        <h2 class="result-title" id="resultTitle"></h2>
+        <p class="result-sub" id="resultSub"></p>
+        <div class="result-text" id="resultText"></div>
+        <div class="micro-step" id="microStep"></div>
+        <div class="sigils" id="sigils"></div>
+        <p class="result-note">月命是一面诗意的镜子，而非诊断。<br>若疲惫已长期淹没你，请让现实中信任的人或专业支持接住你。</p>
+        <button class="btn" id="restartBtn">重 返 迷 雾</button>
+      </div>
+    </div>
+  </div>
 
-        const results = {
-            burnout: { title: "噬月 · 枯竭", text: "你的潜意识正处于高负荷的内耗之中。\n\n你总在自我审视，试图剥离掉所有的不完美，却因此陷入了深深的精神疲劳。你害怕停下来，因为一旦停下，那些被你压抑的情绪就会反噬。\n\n【建议】请允许自己有一段“无用”的时光。不要急着自证，不要害怕暗淡。今晚，试着放下所有的防御，好好睡一觉。", color: 0x3b1d24, light: 0x883344 },
-            desire: { title: "血月 · 渴求", text: "你的内在有着极高的能量与渴望。\n\n你渴望掌控，渴望突破，甚至带着一点破坏欲。但现实的重力让你感到压抑，这种强烈的欲望与现实的落差，让你处于焦躁与迷茫的临界点。\n\n【建议】不要害怕你的野心。你的痛苦来源于生命力无处释放。去寻找一个突破口吧，去狂奔，去创作，去摧毁旧的，建立新的。", color: 0xff1a1a, light: 0xff0000 },
-            isolation: { title: "幽月 · 壁垒", text: "你的精神世界非常独立，甚至有些疏离。\n\n你建起了极高的心理防御机制，观察着人群，却不愿轻易融入。你有一种深刻的孤独感，但并不是因为没人陪伴，而是因为你找不到同频的灵魂。\n\n【建议】孤独是你的铠甲，但也可能成为牢笼。试着稍微降低一点点心墙，让微弱的光照进来。接纳他人的不完美，也接纳自己偶尔的脆弱。", color: 0x1b3b5c, light: 0x4488ff },
-            action: { title: "朔月 · 蛰伏", text: "你拥有一种沉默的韧性，如同黎明前最暗的时刻。\n\n你不是那种喜欢声张的人，但你的内心始终有一股暗流在涌动。你目前处于蛰伏期，在等待一个明确的契机。你的迷茫在于“不知道当下是否有意义”。\n\n【建议】相信你的直觉。你已经在黑暗中积蓄了足够的力量。不要过度等待完美时机，直接去行动。哪怕只是迈出微小的一步，也会让命运的齿轮开始转动。", color: 0xffffff, light: 0xddddff },
-            burnout_desire: { title: "焚月 · 囚徒", text: "你处于极度矛盾的撕裂状态。\n\n你心中有巨大的渴望与野心，但长期的内耗与自我怀疑像锁链一样困住了你。你越想挣脱，越觉得无力；你越觉得无力，就越痛恨自己。\n\n【建议】这是一种极其消耗能量的状态。请先停止对自己的攻击。去跑一场步，去撕一张纸，把破坏欲转化为一种物理上的宣泄，然后再重新思考。", color: 0x8b0000, light: 0xaa2222 },
-            isolation_action: { title: "隐月 · 独狼", text: "你是一个极度独立且清醒的灵魂。\n\n你不需要无效的社交，比起合群，你更看重自己的目标。你的孤独是你主动选择的，但你有时也会在深夜感到一丝难以名状的空洞。\n\n【建议】不必强求他人的理解，强者总是孤独的。但请记得在前进的路上，偶尔看看周围的风景。不要把所有的情绪都压在自己心里，允许自己有一个安全的出口。", color: 0x4a6075, light: 0x88aacc },
-            isolation_desire: { title: "暗月 · 深渊", text: "你的内心潜藏着极度危险的吸引力。\n\n你既渴望有人能彻底看穿你的防备，又害怕一旦被触碰，你内心狂暴的占有欲会吓跑对方。你像一个守着宝藏的幽灵，孤独又充满诱惑。\n\n【建议】真实的爱不是互相凝视深渊，而是共同看向同一个方向。试着在安全的范围内，一点点展露你的脆弱。你会发现，真实的你，比伪装的你更加迷人。", color: 0x4b0082, light: 0xcc44ff },
-            burnout_action: { title: "陨月 · 灰烬", text: "你正在透支自己。\n\n你的理智告诉你必须行动，必须去解决问题，但你的身体和灵魂已经发出了严重的警告。你像一颗燃烧坠落的流星，强弩之末，却还在逼自己发光。\n\n【建议】立刻停下来。这不是妥协，这是自救。没有什么比你的身心健康更重要。如果今天什么都不做，天也不会塌下来。请把手机静音，去睡个天昏地暗。", color: 0xff4500, light: 0xff8833 },
-            burnout_isolation: { title: "死星 · 绝境", text: "你似乎正困在一个无人回应的黑洞里。\n\n双重的高压让你失去了对生活的感知力，你不想说话，不想社交，甚至连求救的欲望都渐渐消失了。你觉得世界在运转，只有你停滞不前。\n\n【建议】不要试图一次性解决所有问题。今天只做一件极小的事：喝一杯温水，洗一个热水澡，或者哪怕只是拉开窗帘看看。微小的触觉，能把你拉回现实。", color: 0x2d2d2d, light: 0x555555 },
-            desire_action: { title: "狂月 · 征服", text: "你是一团无法被熄灭的野火。\n\n你不仅想要，你还要去拿。你极具执行力，野心勃勃，一旦锁定目标就会像猎豹一样出击。但在你不断攀爬的过程中，你是否也感到了一丝高处不胜寒的疲惫？\n\n【建议】你的能力毋庸置疑，但不要让自己成为目标的奴隶。偶尔停下来问问自己：这真的是我想要的吗？还是只是我害怕输的证明？", color: 0xff0040, light: 0xff2266 },
-            triple_desire: { title: "魔月 · 业火", text: "你的精神世界里，欲望占据了绝对的主导。\n\n你有着近乎偏执的执念，对某个人、某件事，或者某种权力。这种极端的渴望赋予了你极强的力量，但也正在悄悄吞噬你的理智。你早已分不清那是爱，还是不甘心。\n\n【建议】执念太深，伤人伤己。试着把注意力从“结果”转移到“过程”。不要让一场大火，连你自己也烧成灰烬。", color: 0xc70039, light: 0xff3355 },
-            triple_burnout: { title: "湮月 · 虚无", text: "你似乎已经耗尽了最后一丝力气。\n\n周围的一切对你来说都像隔着厚厚的玻璃，你看着世界在动，自己却毫无反应。这种麻木的深层，是你极度疲惫的灵魂在呼喊停止。\n\n【建议】允许自己彻底摆烂一段时间。不要有负罪感。虚无本身就是生命的一部分。当你真的休息够了，你的本能会重新呼唤你站起来。", color: 0x1a0a0a, light: 0x442222 },
-            triple_isolation: { title: "孤星 · 宇宙", text: "你把自己活成了一座自给自足的孤岛。\n\n你不需要外界的理解，甚至觉得人际关系是一种消耗。你的精神世界极其辽阔，但也正因为太辽阔，偶尔会让人觉得空无一人。\n\n【建议】享受孤独是你的天赋，但不妨偶尔给世界留一道缝隙。不用完全敞开，只需让一个真正懂你的人，在门外坐一坐就好。", color: 0x0b1a2e, light: 0x335588 },
-            triple_action: { title: "刃月 · 决绝", text: "你是一个极致的行动派。\n\n遇到问题，你从不抱怨，只会立刻寻找解决办法。你的果断和冷静让人钦佩，但也让你显得有些冷酷无情。你把情绪视为累赘，只相信结果。\n\n【建议】钢太硬易折。在狂奔的路上，请记得照顾一下自己和身边人的情绪。偶尔的脆弱和感性，不会影响你的强大，反而会让你更有温度。", color: 0xe6e6fa, light: 0xffffff },
-            balanced: { title: "满月 · 均衡", text: "你拥有一个极其罕见、健康的心理状态。\n\n你既能接纳自己的欲望，又能付诸行动；你享受独处，也能在关系中如鱼得水；你偶尔会内耗，但总能迅速调整。你是一个圆融、自洽的人。\n\n【建议】保持这种状态。你已经是自己的主人。把这份平和的力量传递给身边那些正在挣扎的人吧。", color: 0xfdfdfd, light: 0xffffff }
-        };
+  <div class="right-panel">
+    <div class="moon-stage" id="moonStage">
+      <canvas id="moonCanvas" width="448" height="448"></canvas>
+      <svg class="astrolabe-svg" viewBox="0 0 600 600" aria-hidden="true">
+        <defs>
+          <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6b5226"/><stop offset=".35" stop-color="#d8b878"/>
+            <stop offset=".6" stop-color="#8a6a34"/><stop offset="1" stop-color="#f0d9a0"/>
+          </linearGradient>
+          <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="4" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/>
+          </filter>
+        </defs>
+        <!-- 外环：黄铜刻度环 -->
+        <g class="spin-slow">
+          <circle cx="300" cy="300" r="272" fill="none" stroke="url(#brassGrad)" stroke-width="1.6" opacity=".8"/>
+          <circle cx="300" cy="300" r="264" fill="none" stroke="url(#brassGrad)" stroke-width="7" stroke-dasharray="1.5 6.85" opacity=".85"/>
+          <circle cx="300" cy="300" r="256" fill="none" stroke="url(#brassGrad)" stroke-width=".8" opacity=".5"/>
+          <g stroke="url(#brassGrad)" stroke-width="1.4" opacity=".9">
+            <line x1="300" y1="22" x2="300" y2="36"/><line x1="300" y1="564" x2="300" y2="578"/>
+            <line x1="22" y1="300" x2="36" y2="300"/><line x1="564" y1="300" x2="578" y2="300"/>
+          </g>
+          <g fill="#f0d9a0" opacity=".9">
+            <circle cx="300" cy="28" r="2.6"/><circle cx="300" cy="572" r="2.6"/>
+            <circle cx="28" cy="300" r="2.6"/><circle cx="572" cy="300" r="2.6"/>
+          </g>
+        </g>
+        <!-- 中环：倾斜星轨 -->
+        <g class="spin-reverse">
+          <ellipse cx="300" cy="300" rx="236" ry="86" fill="none" class="accent-stroke" stroke-width="1.4" opacity=".55" transform="rotate(28 300 300)"/>
+          <ellipse cx="300" cy="300" rx="248" ry="104" fill="none" class="accent-stroke" stroke-width=".8" opacity=".3" stroke-dasharray="9 6" transform="rotate(-42 300 300)"/>
+          <circle cx="536" cy="300" r="3.4" fill="#f0d9a0" filter="url(#softGlow)" transform="rotate(28 300 300)"/>
+        </g>
+        <!-- 内环：细银环 -->
+        <g class="spin-fast">
+          <circle cx="300" cy="300" r="206" fill="none" stroke="rgba(200,214,240,.28)" stroke-width=".8"/>
+          <circle cx="300" cy="300" r="200" fill="none" stroke="url(#brassGrad)" stroke-width=".6" opacity=".45" stroke-dasharray="2 14"/>
+        </g>
+        <!-- 探针 -->
+        <g class="pointer-group">
+          <line x1="300" y1="300" x2="566" y2="300" stroke="rgba(240,217,160,.5)" stroke-width="1"/>
+          <circle cx="566" cy="300" r="3.6" fill="#fff3d6" filter="url(#softGlow)"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
 
-        let randomQuestions = [];
-        let currentQuestion = 0;
-        let scores = { burnout: 0, desire: 0, isolation: 0, action: 0 };
-        let isMusicPlaying = false;
-        let typeTimer = null;
+<script>
+"use strict";
+/* SECTION: data */
+const questionBank = [
+  { text: "深夜你躺在床上，大脑却不肯安静。那些反复浮现的念头，最接近哪一种？", A: { text: "“我是不是又做错了什么。”", trait: "burnout" }, B: { text: "“明天还有那么多事，我应付得来吗。”", trait: "burnout" } },
+  { text: "如果可以把一种感受从身体里抽出来装进瓶子，你最想抽走的是？", A: { text: "那种“快要被压垮”的沉重感", trait: "burnout" }, B: { text: "那种“没有人在意”的空洞感", trait: "isolation" } },
+  { text: "计划已经列好很久了，但你一直没有开始。真正的原因是？", A: { text: "你害怕开始之后发现自己做不好", trait: "burnout" }, B: { text: "你在等一个“状态对了”的瞬间，但它一直没来", trait: "action" } },
+  { text: "你发现自己一直在绕同一个圈。你的反应是？", A: { text: "停下来，第一次认真看这个圈的形状", trait: "action" }, B: { text: "继续走，因为停下意味着承认自己迷路了", trait: "burnout" } },
+  { text: "你正在经历一种无形的疲惫，你觉得它最像什么？", A: { text: "像陷在泥沼里，越挣扎陷得越深", trait: "burnout" }, B: { text: "像戴着面具，连呼吸都觉得费力", trait: "isolation" } },
+  { text: "当周围突然安静下来时，你通常会感到？", A: { text: "一种无处遁形的焦虑和空虚", trait: "burnout" }, B: { text: "终于松了一口气，希望别被打扰", trait: "isolation" } },
+  { text: "面对突如其来的夸奖，你的第一反应是？", A: { text: "恐慌，觉得对方只是没看到我糟糕的一面", trait: "burnout" }, B: { text: "戒备，猜测对方是不是有什么目的", trait: "isolation" } },
+  { text: "如果有一面能照出你内心的镜子，你害怕看到什么？", A: { text: "一个已经千疮百孔、脆弱不堪的灵魂", trait: "burnout" }, B: { text: "一片深不见底的漆黑，什么都没有", trait: "isolation" } },
+  { text: "你对自己最严厉的惩罚通常是什么？", A: { text: "不断回想过去的错误，反复折磨自己", trait: "burnout" }, B: { text: "剥夺自己获得快乐和休息的权利", trait: "burnout" } },
+  { text: "最近一次感到“真正放松”是什么时候？", A: { text: "很久以前了，几乎想不起来", trait: "burnout" }, B: { text: "只有在彻底累倒、断片的那一刻", trait: "burnout" } },
+  { text: "你觉得自己的情绪像个什么？", A: { text: "一个随时会引爆的定时炸弹", trait: "burnout" }, B: { text: "一片死寂的、不再泛起波澜的死水", trait: "isolation" } },
+  { text: "如果可以，你最想对现在的自己说一句什么？", A: { text: "“别再硬撑了，你真的很累了。”", trait: "burnout" }, B: { text: "“你到底想要什么？我都快不认识你了。”", trait: "desire" } },
+  { text: "有人试图走近你，你的下意识动作是？", A: { text: "后退半步，先观察对方的目的", trait: "isolation" }, B: { text: "伸出手，但心里清楚自己随时会收回", trait: "isolation" } },
+  { text: "你最常对自己说的一句话，更接近哪一种？", A: { text: "“算了，说了也没人懂。”", trait: "isolation" }, B: { text: "“再撑一下，也许明天会不一样。”", trait: "burnout" } },
+  { text: "深夜你收到一条来自陌生号码的消息，只有一句话：“我知道你在想什么。”你会？", A: { text: "立刻回复：“你是谁。”", trait: "action" }, B: { text: "盯着屏幕，等对方先说更多", trait: "isolation" } },
+  { text: "你被要求在一张白纸上画出“此刻的自己”。你的笔会先落在？", A: { text: "纸的边缘，画一个很小的人", trait: "isolation" }, B: { text: "纸的中央，用力画下一道很深的线", trait: "desire" } },
+  { text: "如果“月命”给你一个短暂的超能力，你选？", A: { text: "让某个人在下一秒想起你", trait: "desire" }, B: { text: "让自己在下一秒彻底消失，不被任何人察觉", trait: "isolation" } },
+  { text: "你在一片雾中行走，前方出现两个影子。你更想走向？", A: { text: "那个站在原地、沉默不动的影子", trait: "isolation" }, B: { text: "那个正在朝你伸出手的影子", trait: "desire" } },
+  { text: "在一场喧闹的聚会中，你通常是那个？", A: { text: "在角落里冷眼旁观的人", trait: "isolation" }, B: { text: "强颜欢笑，试图融入却觉得格格不入的人", trait: "burnout" } },
+  { text: "别人对你的评价，最常见的是哪一类？", A: { text: "“你好像总是有心事，很难靠近。”", trait: "isolation" }, B: { text: "“你总是那么懂事，好像什么都不需要。”", trait: "burnout" } },
+  { text: "如果建立亲密关系意味着要展露软弱，你会？", A: { text: "宁愿孤独，也不想冒被伤害的风险", trait: "isolation" }, B: { text: "极度渴望，但又害怕对方接不住真实的自己", trait: "desire" } },
+  { text: "你在一片荒原上发现了一座电话亭，你会打给谁？", A: { text: "打给未来的自己，问问他过得好不好", trait: "action" }, B: { text: "只拿起来听一听里面的忙音", trait: "isolation" } },
+  { text: "当你感到极度委屈时，你会怎么做？", A: { text: "把自己关起来，默默消化所有情绪", trait: "isolation" }, B: { text: "虽然很想哭，但发现连眼泪都流不出来", trait: "burnout" } },
+  { text: "你觉得“灵魂伴侣”存在吗？", A: { text: "存在，但我可能永远遇不到", trait: "desire" }, B: { text: "不存在，人终究是一座座孤岛", trait: "isolation" } },
+  { text: "你最害怕失去什么？", A: { text: "好不容易建立起来的自我防御机制", trait: "isolation" }, B: { text: "对这世界最后的一点点热情和期待", trait: "burnout" } },
+  { text: "一扇门后传来你从未听过的声音，你明知道不该打开，但你的手？", A: { text: "已经放在门把上了，你想知道后面是什么", trait: "desire" }, B: { text: "停在半空，你在和那股冲动角力", trait: "burnout" } },
+  { text: "你心里有一团火，但它烧的不是温暖，而是？", A: { text: "想把眼前的一切推倒重来的破坏欲", trait: "desire" }, B: { text: "想被某个人看见、被某个人选中的灼烧感", trait: "desire" } },
+  { text: "如果能偷走一样东西而不被任何人发现，你会偷？", A: { text: "一个你羡慕已久的人的身份", trait: "desire" }, B: { text: "一段本不属于你的、炽热的记忆", trait: "desire" } },
+  { text: "如果给你一次绝对自由、不用负责的破坏机会，你会？", A: { text: "砸碎所有虚伪的规则和伪装", trait: "desire" }, B: { text: "找个没人的地方，大声尖叫到喉咙出血", trait: "desire" } },
+  { text: "你更容易被哪种人或事吸引？", A: { text: "危险、致命、带有禁忌色彩的事物", trait: "desire" }, B: { text: "纯粹、极致、能把人燃烧殆尽的情感", trait: "desire" } },
+  { text: "午夜梦回，你常常觉得内心的某一部分在？", A: { text: "疯狂地抓挠，想要破体而出", trait: "desire" }, B: { text: "无声地枯萎，慢慢失去了生命力", trait: "burnout" } },
+  { text: "在一段关系中，你最害怕自己变成什么样？", A: { text: "变得失去自我，完全被对方掌控", trait: "desire" }, B: { text: "变得毫无波澜，连占有欲都消失了", trait: "isolation" } },
+  { text: "如果你是一头困兽，你最想挣脱的是什么？", A: { text: "世俗的眼光和强加给我的期待", trait: "desire" }, B: { text: "自己内心深处那个无法逾越的牢笼", trait: "isolation" } },
+  { text: "你觉得野心是一种什么颜色的东西？", A: { text: "猩红色，带着血腥和掠夺的味道", trait: "desire" }, B: { text: "暗金色，需要在黑暗中蛰伏才能发光", trait: "action" } },
+  { text: "在什么样的情况下，你会觉得自己的欲望被满足了？", A: { text: "看着别人因为我而情绪失控", trait: "desire" }, B: { text: "完成了一件极其艰难、只有我能做到的事", trait: "action" } },
+  { text: "如果必须用一种方式来证明你活过，你会选？", A: { text: "刻骨铭心、痛彻心扉地爱过一次", trait: "desire" }, B: { text: "留下一些永不磨灭的思想或作品", trait: "action" } },
+  { text: "当你盯着深渊看时，你觉得深渊想对你说什么？", A: { text: "“跳下来吧，这里有你想要的一切。”", trait: "desire" }, B: { text: "“你已经和我一样漆黑了。”", trait: "burnout" } },
+  { text: "如果现在必须做一件你一直拖延的事，你最先感受到的是？", A: { text: "烦躁，但会硬着头皮动手", trait: "action" }, B: { text: "一种深深的无力感，像身体被灌了铅", trait: "burnout" } },
+  { text: "有人对你说“你变了”。你心里的第一反应是？", A: { text: "“我连自己是谁都快不确定了。”", trait: "burnout" }, B: { text: "“终于有人注意到了。”", trait: "desire" } },
+  { text: "最后，你更愿意相信哪一种关于自己的描述？", A: { text: "一个还在暗处积蓄力量的人", trait: "action" }, B: { text: "一个已经疲惫但还在硬撑的人", trait: "burnout" } },
+  { text: "你面前有一扇锈住的铁门，推开它需要用力。你？", A: { text: "先推一下试试，推不动再想办法", trait: "action" }, B: { text: "站在原地，想象推开门之后会看到什么", trait: "burnout" } },
+  { text: "面对一个完全未知的、充满风险的机会，你会？", A: { text: "先上了再说，车到山前必有路", trait: "action" }, B: { text: "做足最坏的打算，然后彻夜难眠", trait: "burnout" } },
+  { text: "你正在攀登一座没有尽头的黑色山峰，支撑你的信念是？", A: { text: "山顶一定有别人没见过的风景", trait: "action" }, B: { text: "我只是不想烂在半山腰", trait: "isolation" } },
+  { text: "如果要破局，你觉得自己最需要丢掉的是什么？", A: { text: "对完美的执念", trait: "burnout" }, B: { text: "患得患失的犹豫", trait: "action" } },
+  { text: "假设你正处于黎明前最黑的时刻，你会？", A: { text: "闭上眼睛，凭着直觉向前摸索", trait: "action" }, B: { text: "靠在墙上，等待第一缕光出现", trait: "burnout" } },
+  { text: "你更愿意做一把什么样的武器？", A: { text: "未出鞘时隐忍，出鞘则一击必杀的匕首", trait: "action" }, B: { text: "大开大合，哪怕折断也要劈开一切的重剑", trait: "desire" } },
+  { text: "面对一团乱麻的局面，你的第一反应是？", A: { text: "直接找把剪刀，找到线头全部剪断", trait: "action" }, B: { text: "觉得心烦意乱，干脆先扔在一边不管", trait: "burnout" } },
+  { text: "你觉得“宿命”这个词，对你来说意味着什么？", A: { text: "是用来被打破的枷锁", trait: "action" }, B: { text: "是无法逃避、只能承受的洪流", trait: "isolation" } },
+  { text: "如果今天是你生命的最后一天，你更可能会？", A: { text: "去完成一件一直想做但没敢做的事", trait: "action" }, B: { text: "像往常一样度过，假装什么都不会发生", trait: "burnout" } },
+  { text: "把现在的自己比作一只动物，你觉得自己是？", A: { text: "受了伤但依然盯着猎物的狼", trait: "action" }, B: { text: "藏在深海里，靠吃自己情绪的鲸", trait: "isolation" } }
+];
 
-        const bgm = document.getElementById('bgm');
-        bgm.volume = 0.4;
+/* 结果模型：用户原文，逐字保留 */
+const RESULTS = {
+  burnout: { title: "噬月 · 枯竭", text: "你的潜意识正处于高负荷的内耗之中。\n\n你总在自我审视，试图剥离掉所有的不完美，却因此陷入了深深的精神疲劳。你害怕停下来，因为一旦停下，那些被你压抑的情绪就会反噬。\n\n【建议】请允许自己有一段“无用”的时光。不要急着自证，不要害怕暗淡。今晚，试着放下所有的防御，好好睡一觉。", color: "#3b1d24", glow: "rgba(59,29,36,0.9)" },
+  desire: { title: "血月 · 渴求", text: "你的内在有着极高的能量与渴望。\n\n你渴望掌控，渴望突破，甚至带着一点破坏欲。但现实的重力让你感到压抑，这种强烈的欲望与现实的落差，让你处于焦躁与迷茫的临界点。\n\n【建议】不要害怕你的野心。你的痛苦来源于生命力无处释放。去寻找一个突破口吧，去狂奔，去创作，去摧毁旧的，建立新的。", color: "#8b0000", glow: "rgba(139,0,0,0.9)" },
+  isolation: { title: "幽月 · 壁垒", text: "你的精神世界非常独立，甚至有些疏离。\n\n你建起了极高的心理防御机制，观察着人群，却不愿轻易融入。你有一种深刻的孤独感，但并不是因为没人陪伴，而是因为你找不到同频的灵魂。\n\n【建议】孤独是你的铠甲，但也可能成为牢笼。试着稍微降低一点点心墙，让微弱的光照进来。接纳他人的不完美，也接纳自己偶尔的脆弱。", color: "#1b3b5c", glow: "rgba(27,59,92,0.9)" },
+  action: { title: "朔月 · 蛰伏", text: "你拥有一种沉默的韧性，如同黎明前最暗的时刻。\n\n你不是那种喜欢声张的人，但你的内心始终有一股暗流在涌动。你目前处于蛰伏期，在等待一个明确的契机。你的迷茫在于“不知道当下是否有意义”。\n\n【建议】相信你的直觉。你已经在黑暗中积蓄了足够的力量。不要过度等待完美时机，直接去行动。哪怕只是迈出微小的一步，也会让命运的齿轮开始转动。", color: "#ffffff", glow: "rgba(255,255,255,0.6)" },
+  burnout_desire: { title: "焚月 · 囚徒", text: "你处于极度矛盾的撕裂状态。\n\n你心中有巨大的渴望与野心，但长期的内耗与自我怀疑像锁链一样困住了你。你越想挣脱，越觉得无力；你越觉得无力，就越痛恨自己。\n\n【建议】这是一种极其消耗能量的状态。请先停止对自己的攻击。去跑一场步，去撕一张纸，把破坏欲转化为一种物理上的宣泄，然后再重新思考。", color: "#5c0a0a", glow: "rgba(92,10,10,0.9)" },
+  isolation_action: { title: "隐月 · 独狼", text: "你是一个极度独立且清醒的灵魂。\n\n你不需要无效的社交，比起合群，你更看重自己的目标。你的孤独是你主动选择的，但你有时也会在深夜感到一丝难以名状的空洞。\n\n【建议】不必强求他人的理解，强者总是孤独的。但请记得在前进的路上，偶尔看看周围的风景。不要把所有的情绪都压在自己心里，允许自己有一个安全的出口。", color: "#2c3e50", glow: "rgba(44,62,80,0.9)" },
+  isolation_desire: { title: "暗月 · 深渊", text: "你的内心潜藏着极度危险的吸引力。\n\n你既渴望有人能彻底看穿你的防备，又害怕一旦被触碰，你内心狂暴的占有欲会吓跑对方。你像一个守着宝藏的幽灵，孤独又充满诱惑。\n\n【建议】真实的爱不是互相凝视深渊，而是共同看向同一个方向。试着在安全的范围内，一点点展露你的脆弱。你会发现，真实的你，比伪装的你更加迷人。", color: "#2a004a", glow: "rgba(42,0,74,0.9)" },
+  burnout_action: { title: "陨月 · 灰烬", text: "你正在透支自己。\n\n你的理智告诉你必须行动，必须去解决问题，但你的身体和灵魂已经发出了严重的警告。你像一颗燃烧坠落的流星，强弩之末，却还在逼自己发光。\n\n【建议】立刻停下来。这不是妥协，这是自救。没有什么比你的身心健康更重要。如果今天什么都不做，天也不会塌下来。请把手机静音，去睡个天昏地暗。", color: "#8b4513", glow: "rgba(139,69,19,0.9)" },
+  burnout_isolation: { title: "死星 · 绝境", text: "你似乎正困在一个无人回应的黑洞里。\n\n双重的高压让你失去了对生活的感知力，你不想说话，不想社交，甚至连求救的欲望都渐渐消失了。你觉得世界在运转，只有你停滞不前。\n\n【建议】不要试图一次性解决所有问题。今天只做一件极小的事：喝一杯温水，洗一个热水澡，或者哪怕只是拉开窗帘看看。微小的触觉，能把你拉回现实。", color: "#111111", glow: "rgba(17,17,17,0.9)" },
+  desire_action: { title: "狂月 · 征服", text: "你是一团无法被熄灭的野火。\n\n你不仅想要，你还要去拿。你极具执行力，野心勃勃，一旦锁定目标就会像猎豹一样出击。但在你不断攀爬的过程中，你是否也感到了一丝高处不胜寒的疲惫？\n\n【建议】你的能力毋庸置疑，但不要让自己成为目标的奴隶。偶尔停下来问问自己：这真的是我想要的吗？还是只是我害怕输的证明？", color: "#990022", glow: "rgba(153,0,34,0.9)" },
+  triple_desire: { title: "魔月 · 业火", text: "你的精神世界里，欲望占据了绝对的主导。\n\n你有着近乎偏执的执念，对某个人、某件事，或者某种权力。这种极端的渴望赋予了你极强的力量，但也正在悄悄吞噬你的理智。你早已分不清那是爱，还是不甘心。\n\n【建议】执念太深，伤人伤己。试着把注意力从“结果”转移到“过程”。不要让一场大火，连你自己也烧成灰烬。", color: "#a3001f", glow: "rgba(163,0,31,0.9)" },
+  triple_burnout: { title: "湮月 · 虚无", text: "你似乎已经耗尽了最后一丝力气。\n\n周围的一切对你来说都像隔着厚厚的玻璃，你看着世界在动，自己却毫无反应。这种麻木的深层，是你极度疲惫的灵魂在呼喊停止。\n\n【建议】允许自己彻底摆烂一段时间。不要有负罪感。虚无本身就是生命的一部分。当你真的休息够了，你的本能会重新呼唤你站起来。", color: "#0a0505", glow: "rgba(10,5,5,0.9)" },
+  triple_isolation: { title: "孤星 · 宇宙", text: "你把自己活成了一座自给自足的孤岛。\n\n你不需要外界的理解，甚至觉得人际关系是一种消耗。你的精神世界极其辽阔，但也正因为太辽阔，偶尔会让人觉得空无一人。\n\n【建议】享受孤独是你的天赋，但不妨偶尔给世界留一道缝隙。不用完全敞开，只需让一个真正懂你的人，在门外坐一坐就好。", color: "#050a14", glow: "rgba(5,10,20,0.9)" },
+  triple_action: { title: "刃月 · 决绝", text: "你是一个极致的行动派。\n\n遇到问题，你从不抱怨，只会立刻寻找解决办法。你的果断和冷静让人钦佩，但也让你显得有些冷酷无情。你把情绪视为累赘，只相信结果。\n\n【建议】钢太硬易折。在狂奔的路上，请记得照顾一下自己和身边人的情绪。偶尔的脆弱和感性，不会影响你的强大，反而会让你更有温度。", color: "#f0f0f0", glow: "rgba(240,240,240,0.8)" },
+  balanced: { title: "满月 · 均衡", text: "你拥有一个极其罕见、健康的心理状态。\n\n你既能接纳自己的欲望，又能付诸行动；你享受独处，也能在关系中如鱼得水；你偶尔会内耗，但总能迅速调整。你是一个圆融、自洽的人。\n\n【建议】保持这种状态。你已经是自己的主人。把这份平和的力量传递给身边那些正在挣扎的人吧。", color: "#e6e6e6", glow: "rgba(230,230,230,0.8)" }
+};
+/* 今夜一步：每种结果一条可立即执行的微行动（补充建议，非原文） */
+const MICRO = {
+  burnout: "写下三件今天“没做也没关系”的事，然后划掉其中一件。",
+  desire: "给那个念头设一个 15 分钟的专属时段，时间一到就停。",
+  isolation: "给一个久未联系的人发一句不带目的的问候。",
+  action: "把拖了很久的那件事拆出第一步，今晚只做两分钟。",
+  burnout_desire: "先做十分钟让心跳加快的运动，再决定要不要继续想它。",
+  isolation_action: "在日程里留一段“不被任何人找到”的时间，并告诉一个人。",
+  isolation_desire: "向一个安全的人，说出一件你从未承认过的小事。",
+  burnout_action: "今天划掉待办里最不重要的一项，并且不许补上。",
+  burnout_isolation: "现在去倒一杯温水，慢慢喝完，感受杯壁的温度。",
+  desire_action: "问自己：如果不会输，我还想要它吗？把答案写下来。",
+  triple_desire: "把执念写成一个句子，再把它改写成只描述过程的版本。",
+  triple_burnout: "允许今天只做维持呼吸级别的事，其余全部顺延。",
+  triple_isolation: "选一个懂你的人，约一次不需要说话的活动。",
+  triple_action: "今天主动问一个人“你最近怎么样”，听完，不接建议。",
+  balanced: "把今晚的平静写下来，留给下次低谷的自己读。"
+};
+const TRAIT_ORDER = ["burnout","isolation","desire","action"];
+const DRAW_COUNT = 8;
 
-        const astrolabe = document.getElementById('astrolabe');
-        document.addEventListener('mousemove', (e) => {
-            let xAxis = (window.innerWidth / 2 - e.pageX) / 60;
-            let yAxis = (window.innerHeight / 2 - e.pageY) / 60;
-            xAxis = Math.max(Math.min(xAxis, 10), -10);
-            yAxis = Math.max(Math.min(yAxis, 10), -10);
-            astrolabe.style.transform = `rotateX(${yAxis}deg) rotateY(${xAxis}deg)`;
-        });
+/* SECTION: utils */
+function mulberry32(seed){ let a = seed >>> 0; return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function makeNoise(seed){
+  const rnd = mulberry32(seed), g = new Float32Array(256 * 256);
+  for (let i = 0; i < g.length; i++) g[i] = rnd();
+  return function(x, y){
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const x0 = xi & 255, y0 = yi & 255, x1 = (xi + 1) & 255, y1 = (yi + 1) & 255;
+    const a = g[y0 * 256 + x0], b = g[y0 * 256 + x1], c = g[y1 * 256 + x0], d = g[y1 * 256 + x1];
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+function fbm(noise, x, y, oct){ let s = 0, amp = .5, f = 1; for (let i = 0; i < oct; i++){ s += amp * noise(x * f, y * f); amp *= .5; f *= 2.03; } return s; }
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const $ = id => document.getElementById(id);
+function mixc(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function lumc(c){ return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function glowRgb(s){ const m = s.match(/[\d.]+/g); return [ +m[0], +m[1], +m[2] ]; }
+function rgbCss(c){ return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; }
+function strSeed(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 16777619); } return h >>> 0; }
 
-        function getRandomQuestions(count) {
-            let shuffled = [...questionBank].sort(() => 0.5 - Math.random());
-            return shuffled.slice(0, count);
-        }
+/* SECTION: moon-render */
+const MOON_S = 448;
+const FAMILY_L = {
+  burnout: [-.86, -.24, .45],
+  isolation: [-.5, -.56, .66],
+  desire: [-.46, -.46, .72],
+  action: [-.34, -.5, .79]
+};
+/* 每种结果一颗月亮：底色/雾色取自用户 color 与 glow，特征按特质家族叠加 */
+function buildCfg(key){
+  if (key === "neutral"){
+    return { seed:11, base:[176,174,168], maria:[96,96,102], L:[-.52,-.5,.69], amb:[70,84,120], mariaAmt:.42, craterN:40, rays:0, cracks:0, frost:0, glow:[150,164,205], deep:[10,14,26] };
+  }
+  const r = RESULTS[key];
+  const col = hexRgb(r.color), gl = glowRgb(r.glow);
+  const t = clamp01((150 - lumc(col)) / 150) * .8;
+  const base = mixc(col, [236,236,236], t);
+  const maria = mixc(col, [8,8,12], .55);
+  const deep = mixc(col, [4,6,12], .86);
+  const fams = TRAIT_ORDER.filter(f => key.indexOf(f) >= 0);
+  let L;
+  if (key === "balanced") L = [-.4, -.45, .8];
+  else if (fams.length){
+    L = [0,0,0];
+    fams.forEach(f => { L[0] += FAMILY_L[f][0]; L[1] += FAMILY_L[f][1]; L[2] += FAMILY_L[f][2]; });
+    const n = Math.hypot(L[0], L[1], L[2]) || 1;
+    L = [L[0]/n, L[1]/n, L[2]/n];
+  } else L = [-.5, -.5, .7];
+  const hasB = key.indexOf("burnout") >= 0, hasI = key.indexOf("isolation") >= 0;
+  const hasA = key.indexOf("action") >= 0;
+  return {
+    seed: strSeed(key) % 100000,
+    base, maria, L,
+    amb: [gl[0]*.5, gl[1]*.5, gl[2]*.5],
+    mariaAmt: key === "triple_burnout" ? .7 : .45,
+    craterN: key === "triple_burnout" ? 26 : 40,
+    rays: (hasA || key === "balanced") ? 2 : (hasI ? 1 : 0),
+    cracks: (hasB && key !== "triple_burnout") ? 6 : 0,
+    frost: hasI ? 30 : 0,
+    glow: gl, deep
+  };
+}
+const MOON_CFG = {};
+["neutral"].concat(Object.keys(RESULTS)).forEach(k => { MOON_CFG[k] = buildCfg(k); });
+const TRAIT_UI = {};
+TRAIT_ORDER.forEach(f => { TRAIT_UI[f] = mixc(glowRgb(RESULTS[f].glow), [255,255,255], .5); });
+const TRAIT_NAME = { burnout:"噬月", isolation:"幽月", desire:"血月", action:"朔月" };
+const CN_NUM = ["一","二","三","四","五","六","七","八","九","十","十一","十二","十三","十四","十五"];
 
-        function switchScreen(hideId, showId) {
-            document.getElementById(hideId).classList.remove('show');
-            setTimeout(() => {
-                document.getElementById(hideId).style.display = 'none';
-                const nextScreen = document.getElementById(showId);
-                nextScreen.style.display = 'flex';
-                nextScreen.style.flexDirection = 'column';
-                void nextScreen.offsetWidth; 
-                nextScreen.classList.add('show');
-            }, 500); 
-        }
+/* 球内悬浮的小月亮：球面光照 + 月海 + 环形山 */
+function renderMoonBody(cfg, r){
+  const S = Math.ceil(r * 2) + 4, c = S / 2;
+  const cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+  const ctx = cv.getContext("2d");
+  const noise = makeNoise(cfg.seed), noise2 = makeNoise(cfg.seed + 101);
+  const img = ctx.createImageData(S, S), d = img.data;
+  const L = cfg.L, Ln = Math.hypot(L[0], L[1], L[2]);
+  const lx = L[0] / Ln, ly = L[1] / Ln, lz = L[2] / Ln;
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const nx = (x - c) / r, ny = (y - c) / r, d2 = nx * nx + ny * ny;
+      const i = (y * S + x) * 4;
+      if (d2 > 1){ d[i + 3] = 0; continue; }
+      const nz = Math.sqrt(1 - d2);
+      const surf = fbm(noise, x * .05, y * .05, 4);
+      const mariaMask = smooth(.52, .68, fbm(noise2, x * .014 + 40, y * .014 + 40, 3));
+      let alb = .68 + .62 * surf;
+      alb *= 1 - cfg.mariaAmt * mariaMask;
+      const diff = Math.max(0, nx * lx + ny * ly + nz * lz);
+      const shade = Math.pow(diff, .82);
+      const limb = .68 + .32 * nz;
+      const edge = smooth(1, .96, d2);
+      for (let k = 0; k < 3; k++){
+        const base = cfg.base[k] + (cfg.maria[k] - cfg.base[k]) * mariaMask;
+        let v = base * alb * shade * limb;
+        v += cfg.amb[k] * .10 * (1 - shade) * nz;
+        d[i + k] = Math.min(255, v);
+      }
+      d[i + 3] = 255 * edge;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(c, c, r * .995, 0, Math.PI * 2); ctx.clip();
+  const rnd = mulberry32(cfg.seed * 7 + 3);
+  const lightAng = Math.atan2(ly, lx);
+  const craters = [];
+  const scale = r / 179;
+  for (let i = 0; i < cfg.craterN; i++){
+    const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * r * .88;
+    const cx = c + Math.cos(a) * rr, cy = c + Math.sin(a) * rr;
+    const cr = (2.4 + Math.pow(rnd(), 2.2) * 24) * scale;
+    craters.push([cx, cy, cr]);
+    const g = ctx.createRadialGradient(cx, cy, cr * .1, cx, cy, cr);
+    g.addColorStop(0, "rgba(0,0,0,.42)"); g.addColorStop(.72, "rgba(0,0,0,.22)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = Math.max(.8, cr * .16);
+    ctx.strokeStyle = "rgba(255,250,235,.34)";
+    ctx.beginPath(); ctx.arc(cx, cy, cr * .9, lightAng - 1.15, lightAng + 1.15); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,.36)";
+    ctx.beginPath(); ctx.arc(cx, cy, cr * .78, lightAng + Math.PI - 1.05, lightAng + Math.PI + 1.05); ctx.stroke();
+  }
+  for (let rI = 0; rI < cfg.rays; rI++){
+    const cc = craters[Math.floor(rnd() * craters.length)];
+    ctx.strokeStyle = "rgba(240,246,255,.15)"; ctx.lineWidth = .8;
+    for (let k = 0; k < 12; k++){
+      const a = rnd() * Math.PI * 2, len = cc[2] * (2.4 + rnd() * 4);
+      ctx.beginPath(); ctx.moveTo(cc[0] + Math.cos(a) * cc[2], cc[1] + Math.sin(a) * cc[2]);
+      ctx.lineTo(cc[0] + Math.cos(a) * len, cc[1] + Math.sin(a) * len); ctx.stroke();
+    }
+  }
+  if (cfg.cracks){
+    ctx.globalCompositeOperation = "screen";
+    for (let k = 0; k < cfg.cracks; k++){
+      let px = c + (rnd() - .5) * r, py = c + (rnd() - .5) * r, a = rnd() * Math.PI * 2;
+      ctx.strokeStyle = "rgba(255,116,48,.32)"; ctx.lineWidth = 1.1;
+      ctx.shadowColor = "rgba(255,110,40,.8)"; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.moveTo(px, py);
+      for (let s = 0; s < 18; s++){ a += (rnd() - .5) * 1.1; px += Math.cos(a) * 5 * scale; py += Math.sin(a) * 5 * scale; ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0; ctx.globalCompositeOperation = "source-over";
+  }
+  if (cfg.frost){
+    for (let k = 0; k < cfg.frost; k++){
+      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * r * .92;
+      const px = c + Math.cos(a) * rr, py = c + Math.sin(a) * rr;
+      ctx.fillStyle = "rgba(240,248,255," + (.25 + rnd() * .55).toFixed(2) + ")";
+      ctx.fillRect(px, py, 1.2, 1.2);
+    }
+  }
+  ctx.restore();
+  return cv;
+}
+/* 水晶球内景：深色玻璃底 + 域扭曲雾光 + 悬浮月亮 + 内部焦散弧 */
+function renderInterior(key){
+  const cfg = MOON_CFG[key], S = MOON_S, R = S * .40, c = S / 2;
+  const cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+  const ctx = cv.getContext("2d");
+  const n = makeNoise(cfg.seed + 7), n2 = makeNoise(cfg.seed + 91);
+  const img = ctx.createImageData(S, S), d = img.data;
+  const gl = cfg.glow, dp = cfg.deep;
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const nx = (x - c) / R, ny = (y - c) / R, d2 = nx * nx + ny * ny;
+      const i = (y * S + x) * 4;
+      if (d2 > 1){ d[i + 3] = 0; continue; }
+      const fall = Math.pow(1 - d2, .75);
+      const w1 = fbm(n2, x * .008 + 7, y * .008 + 7, 3);
+      const w2 = fbm(n2, x * .008 + 31, y * .008 + 57, 3);
+      const f = fbm(n, (x + (w1 - .5) * 90) * .013, (y + (w2 - .5) * 90) * .013, 4);
+      const fog = smooth(.42, .80, f) * fall;
+      const cg = Math.pow(1 - Math.sqrt(d2), 1.6);
+      const e = fog * .50 + cg * .20;
+      for (let k = 0; k < 3; k++){
+        d[i + k] = Math.min(255, dp[k] + gl[k] * e);
+      }
+      d[i + 3] = 255 * smooth(1, .97, d2);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(c, c, R * .985, 0, Math.PI * 2); ctx.clip();
+  const mr = R * .52;
+  const body = renderMoonBody(cfg, mr);
+  const mx = c - R * .08, my = c - R * .05;
+  const ig = ctx.createRadialGradient(mx, my, mr * .4, mx, my, R * .92);
+  ig.addColorStop(0, "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",.34)");
+  ig.addColorStop(.6, "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",.12)");
+  ig.addColorStop(1, "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",0)");
+  ctx.fillStyle = ig; ctx.fillRect(0, 0, S, S);
+  ctx.drawImage(body, mx - body.width / 2, my - body.height / 2);
+  const rnd = mulberry32(cfg.seed + 5);
+  ctx.globalCompositeOperation = "screen";
+  for (let k = 0; k < 3; k++){
+    ctx.strokeStyle = "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",.10)";
+    ctx.lineWidth = R * .02;
+    ctx.beginPath();
+    ctx.arc(c + (rnd() - .5) * R * .5, c + (rnd() - .5) * R * .5, R * (.5 + rnd() * .4), rnd() * 6.28, rnd() * 6.28 + 1.6);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  ctx.restore();
+  return cv;
+}
+/* 水晶球玻璃壳：厚度暗部 + 折射星点 + 菲涅尔亮环 + 镜面高光 + 环境反射 */
+function renderGlass(key){
+  const cfg = MOON_CFG[key], S = MOON_S, R = S * .40, c = S / 2;
+  const cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+  const ctx = cv.getContext("2d");
+  const gl = cfg.glow;
+  const tl = [Math.round(gl[0] * .4 + 255 * .6), Math.round(gl[1] * .4 + 255 * .6), Math.round(gl[2] * .4 + 255 * .6)];
+  ctx.save();
+  ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.clip();
+  let g = ctx.createRadialGradient(c, c, R * .5, c, c, R);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.8, "rgba(0,0,0,.14)"); g.addColorStop(1, "rgba(0,0,0,.62)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  const rnd = mulberry32(cfg.seed + 13);
+  for (let i = 0; i < 90; i++){
+    const a = rnd() * Math.PI * 2, rr = R * (.86 + rnd() * .125);
+    const x = c + Math.cos(a) * rr, y = c + Math.sin(a) * rr;
+    ctx.globalAlpha = .08 + rnd() * .38;
+    ctx.fillStyle = rnd() < .3 ? "rgb(" + tl[0] + "," + tl[1] + "," + tl[2] + ")" : "#e8f0ff";
+    const sz = .5 + rnd() * 1.1;
+    ctx.fillRect(x, y, sz, sz);
+  }
+  ctx.globalAlpha = 1;
+  g = ctx.createRadialGradient(c, c, R * .80, c, c, R);
+  g.addColorStop(0, "rgba(" + tl[0] + "," + tl[1] + "," + tl[2] + ",0)");
+  g.addColorStop(.86, "rgba(" + tl[0] + "," + tl[1] + "," + tl[2] + ",.05)");
+  g.addColorStop(.965, "rgba(" + tl[0] + "," + tl[1] + "," + tl[2] + ",.30)");
+  g.addColorStop(1, "rgba(" + tl[0] + "," + tl[1] + "," + tl[2] + ",.52)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  g = ctx.createLinearGradient(0, c - R, 0, c + R);
+  g.addColorStop(0, "rgba(150,180,255,.06)"); g.addColorStop(.55, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(255,170,90,.08)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(c, c, R - .5, 0, Math.PI * 2); ctx.stroke();
+  ctx.save();
+  ctx.translate(c - R * .40, c - R * .46); ctx.rotate(-.62); ctx.scale(1, .52);
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .32);
+  g.addColorStop(0, "rgba(255,255,255,.88)"); g.addColorStop(.35, "rgba(255,255,255,.34)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .32, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(c - R * .46, c - R * .52);
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .06);
+  g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .06, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,244,220,.16)"; ctx.lineWidth = R * .035;
+  ctx.shadowColor = "rgba(255,240,210,.5)"; ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.arc(c, c, R * .88, .35, 1.15); ctx.stroke();
+  ctx.restore();
+  return cv;
+}
+const moonCache = {};
+function getMoon(key){
+  if (!moonCache[key]) moonCache[key] = { interior: renderInterior(key), glass: renderGlass(key) };
+  return moonCache[key];
+}
 
-        function toggleMusic() {
-            const btn = document.getElementById('musicBtn');
-            if (isMusicPlaying) {
-                bgm.pause();
-                btn.classList.remove('playing'); btn.classList.add('paused');
-            } else {
-                bgm.play().catch(e => console.log('播放被阻断', e));
-                btn.classList.add('playing'); btn.classList.remove('paused');
-            }
-            isMusicPlaying = !isMusicPlaying;
-        }
+/* SECTION: scene */
+const spaceCv = $("spaceCanvas"), sctx = spaceCv.getContext("2d");
+const moonCv = $("moonCanvas"), mctx = moonCv.getContext("2d");
+let W = 0, H = 0, DPR = 1, moonCenter = { x:0, y:0, r:120 };
+let stars = [], dust = [], motes = [], shoot = null, nextShoot = 4000;
+let bgLayer = null;
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        function startTest() {
-            if (!isMusicPlaying) {
-                bgm.play().then(() => {
-                    document.getElementById('musicBtn').classList.add('playing');
-                    document.getElementById('musicBtn').classList.remove('paused');
-                    isMusicPlaying = true;
-                }).catch(e => console.log('需要用户点击授权', e));
-            }
-            randomQuestions = getRandomQuestions(4);
-            switchScreen('homeScreen', 'questionScreen');
-            document.getElementById('qBox').style.display = 'flex';
-            loadQuestion();
-        }
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  spaceCv.width = W * DPR; spaceCv.height = H * DPR;
+  sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  buildBackground();
+  const rnd = mulberry32(99);
+  stars = [];
+  const n = reduced ? 90 : Math.round(W * H / 6200);
+  for (let i = 0; i < n; i++){
+    stars.push({ x:rnd() * W, y:rnd() * H, r:.4 + rnd() * 1.3, p:rnd() * Math.PI * 2, s:.4 + rnd() * 1.4, warm:rnd() < .16 });
+  }
+  dust = [];
+  for (let i = 0; i < (reduced ? 24 : 70); i++){
+    dust.push({ x:rnd() * W, y:rnd() * H, r:.6 + rnd() * 1.7, vx:(rnd() - .5) * .12, vy:-.05 - rnd() * .16, a:.08 + rnd() * .3, warm:rnd() < .4 });
+  }
+  const rect = moonCv.getBoundingClientRect();
+  moonCenter = { x:rect.left + rect.width / 2, y:rect.top + rect.height / 2, r:rect.width * .40 };
+}
+function buildBackground(){
+  bgLayer = document.createElement("canvas");
+  bgLayer.width = W * DPR; bgLayer.height = H * DPR;
+  const b = bgLayer.getContext("2d"); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = b.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#060b1c"); g.addColorStop(.5, "#081026"); g.addColorStop(1, "#04060e");
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  const neb = (x, y, r, col) => { const rg = b.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, "rgba(0,0,0,0)"); b.fillStyle = rg; b.fillRect(x - r, y - r, r * 2, r * 2); };
+  neb(W * .72, H * .3, Math.max(W, H) * .55, "rgba(38,64,130,.20)");
+  neb(W * .2, H * .75, Math.max(W, H) * .5, "rgba(24,40,86,.16)");
+  neb(W * .5, H * 1.05, Math.max(W, H) * .45, "rgba(120,72,28,.10)");
+  neb(W * .85, H * .9, Math.max(W, H) * .3, "rgba(150,90,36,.08)");
+}
+let currentMoon = "neutral", nextMoon = null, blend = 1, glowPulse = 0;
+let activeTrait = null;
+function setMoon(key){
+  if (key === currentMoon && !nextMoon) return;
+  getMoon(key);
+  nextMoon = key; blend = 0;
+}
+function spawnMotes(key){
+  motes = [];
+  if (!key || key === "neutral") return;
+  const rnd = mulberry32(5);
+  const n = reduced ? 10 : 26;
+  for (let i = 0; i < n; i++){
+    motes.push({ a:rnd() * Math.PI * 2, rr:.22 + rnd() * .60, sp:(rnd() - .5) * .0009, ph:rnd() * Math.PI * 2, sz:.6 + rnd() * 1.5 });
+  }
+}
+function traitColor(key){ const c = MOON_CFG[key]; return c ? c.glow : [150,164,205]; }
 
-        function loadQuestion() {
-            if (currentQuestion >= randomQuestions.length) {
-                showLoading();
-                return;
-            }
-            const q = randomQuestions[currentQuestion];
-            document.getElementById('questionText').innerText = q.text;
-            document.getElementById('optionA').innerText = q.A.text;
-            document.getElementById('optionB').innerText = q.B.text;
-            
-            const qBox = document.getElementById('qBox');
-            qBox.style.opacity = 0;
-            qBox.style.transform = 'translateY(10px)';
-            setTimeout(() => { 
-                qBox.style.transition = 'all 0.5s ease'; 
-                qBox.style.opacity = 1; 
-                qBox.style.transform = 'translateY(0)';
-            }, 50);
-        }
+let lastT = 0;
+function drawInteriorLayer(key, alpha, rot){
+  const m = getMoon(key);
+  mctx.globalAlpha = alpha;
+  mctx.save();
+  mctx.translate(MOON_S / 2, MOON_S / 2); mctx.rotate(rot); mctx.translate(-MOON_S / 2, -MOON_S / 2);
+  mctx.drawImage(m.interior, 0, 0);
+  mctx.restore();
+  mctx.globalAlpha = 1;
+}
+function drawGlassLayer(key, alpha){
+  mctx.globalAlpha = alpha;
+  mctx.drawImage(getMoon(key).glass, 0, 0);
+  mctx.globalAlpha = 1;
+}
+function drawMotes(t, dt){
+  if (!activeTrait) return;
+  const col = traitColor(activeTrait);
+  for (const p of motes){
+    p.a += p.sp * dt;
+    const x = MOON_S / 2 + Math.cos(p.a) * p.rr * MOON_S * .40;
+    const y = MOON_S / 2 + Math.sin(p.a) * p.rr * MOON_S * .38;
+    mctx.globalAlpha = .15 + .35 * Math.abs(Math.sin(t * .002 + p.ph));
+    mctx.fillStyle = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+    mctx.beginPath(); mctx.arc(x, y, p.sz, 0, Math.PI * 2); mctx.fill();
+  }
+  mctx.globalAlpha = 1;
+}
+function frame(t){
+  const dt = Math.min(50, t - lastT || 16); lastT = t;
+  sctx.clearRect(0, 0, W, H);
+  if (bgLayer) sctx.drawImage(bgLayer, 0, 0, W, H);
+  for (const s of stars){
+    const tw = .45 + .55 * Math.abs(Math.sin(t * .001 * s.s + s.p));
+    sctx.globalAlpha = tw * .9;
+    sctx.fillStyle = s.warm ? "#ffe2b0" : "#dfe8ff";
+    sctx.beginPath(); sctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); sctx.fill();
+    if (s.r > 1.35){
+      sctx.globalAlpha = tw * .3;
+      sctx.fillRect(s.x - s.r * 3, s.y - .3, s.r * 6, .6);
+      sctx.fillRect(s.x - .3, s.y - s.r * 3, .6, s.r * 6);
+    }
+  }
+  sctx.globalAlpha = 1;
+  if (!reduced){
+    nextShoot -= dt;
+    if (!shoot && nextShoot <= 0){
+      shoot = { x:W * (.15 + Math.random() * .7), y:H * (.05 + Math.random() * .25), vx:(Math.random() < .5 ? -1 : 1) * (5 + Math.random() * 4), vy:2.4 + Math.random() * 2, life:1 };
+      nextShoot = 7000 + Math.random() * 9000;
+    }
+    if (shoot){
+      shoot.x += shoot.vx * dt / 16; shoot.y += shoot.vy * dt / 16; shoot.life -= dt / 900;
+      const g = sctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14);
+      g.addColorStop(0, "rgba(255,246,220," + Math.max(0, shoot.life) * .9 + ")"); g.addColorStop(1, "rgba(255,246,220,0)");
+      sctx.strokeStyle = g; sctx.lineWidth = 1.4;
+      sctx.beginPath(); sctx.moveTo(shoot.x, shoot.y); sctx.lineTo(shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); sctx.stroke();
+      if (shoot.life <= 0) shoot = null;
+    }
+  }
+  for (const p of dust){
+    p.x += p.vx * dt / 16; p.y += p.vy * dt / 16;
+    if (p.y < -6) { p.y = H + 6; p.x = Math.random() * W; }
+    if (p.x < -6) p.x = W + 6; if (p.x > W + 6) p.x = -6;
+    sctx.globalAlpha = p.a * (.6 + .4 * Math.sin(t * .0012 + p.x));
+    sctx.fillStyle = p.warm ? "#ffd9a0" : "#bcd0f5";
+    sctx.beginPath(); sctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+  const glowKey = nextMoon && blend > .5 ? nextMoon : currentMoon;
+  const gc = traitColor(glowKey);
+  glowPulse = .82 + .18 * Math.sin(t * .0011);
+  const pulseAmp = glowKey.indexOf("desire") >= 0 ? .3 : glowKey.indexOf("burnout") >= 0 ? .1 : .16;
+  const haloR = moonCenter.r * (2.05 + pulseAmp * Math.sin(t * .0016));
+  const hg = sctx.createRadialGradient(moonCenter.x, moonCenter.y, moonCenter.r * .8, moonCenter.x, moonCenter.y, haloR);
+  const ha = (glowKey === "neutral" ? .2 : .3) * glowPulse;
+  hg.addColorStop(0, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + "," + ha.toFixed(3) + ")");
+  hg.addColorStop(.55, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + "," + (ha * .35).toFixed(3) + ")");
+  hg.addColorStop(1, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",0)");
+  sctx.fillStyle = hg;
+  sctx.fillRect(moonCenter.x - haloR, moonCenter.y - haloR, haloR * 2, haloR * 2);
+  sctx.save();
+  sctx.translate(moonCenter.x, moonCenter.y + moonCenter.r * 1.62);
+  sctx.scale(1, .30);
+  const cg2 = sctx.createRadialGradient(0, 0, 0, 0, 0, moonCenter.r * 1.5);
+  cg2.addColorStop(0, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + "," + (.12 * glowPulse).toFixed(3) + ")");
+  cg2.addColorStop(1, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",0)");
+  sctx.fillStyle = cg2;
+  sctx.beginPath(); sctx.arc(0, 0, moonCenter.r * 1.5, 0, Math.PI * 2); sctx.fill();
+  sctx.restore();
+  mctx.clearRect(0, 0, MOON_S, MOON_S);
+  const breathe = 1 + .006 * Math.sin(t * .0009);
+  const rot = reduced ? 0 : t * .00003;
+  mctx.save();
+  mctx.translate(MOON_S / 2, MOON_S / 2); mctx.scale(breathe, breathe); mctx.translate(-MOON_S / 2, -MOON_S / 2);
+  if (nextMoon){
+    blend = Math.min(1, blend + dt / 1800);
+    const e = blend * blend * (3 - 2 * blend);
+    drawInteriorLayer(currentMoon, 1 - e, rot);
+    drawInteriorLayer(nextMoon, e, rot);
+    drawMotes(t, dt);
+    drawGlassLayer(currentMoon, 1 - e);
+    drawGlassLayer(nextMoon, e);
+    if (blend >= 1){ currentMoon = nextMoon; nextMoon = null; activeTrait = currentMoon === "neutral" ? null : currentMoon; spawnMotes(activeTrait); }
+  } else {
+    drawInteriorLayer(currentMoon, 1, rot);
+    drawMotes(t, dt);
+    drawGlassLayer(currentMoon, 1);
+  }
+  mctx.restore();
+  requestAnimationFrame(frame);
+}
 
-        function selectOption(choice) {
-            const q = randomQuestions[currentQuestion];
-            const trait = q[choice].trait;
-            scores[trait]++; 
+/* SECTION: grain */
+(function(){
+  const g = document.createElement("canvas"); g.width = 128; g.height = 128;
+  const gc = g.getContext("2d"), im = gc.createImageData(128, 128);
+  const rnd = mulberry32(4242);
+  for (let i = 0; i < im.data.length; i += 4){
+    const v = 90 + rnd() * 130;
+    im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v; im.data[i + 3] = 26;
+  }
+  gc.putImageData(im, 0, 0);
+  $("grain").style.backgroundImage = "url(" + g.toDataURL() + ")";
+})();
 
-            const qBox = document.getElementById('qBox');
-            qBox.style.opacity = 0;
-            qBox.style.transform = 'translateY(-10px)';
-            
-            setTimeout(() => {
-                currentQuestion++;
-                loadQuestion();
-            }, 500);
-        }
+/* SECTION: audio */
+let AC = null, master = null, playing = false, chimeTimer = null;
+function initAudio(){
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return false;
+  AC = new Ctx();
+  master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
+  const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 240; lp.connect(master);
+  [55, 82.41, 110.5].forEach((f, i) => {
+    const o = AC.createOscillator(); o.type = i === 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = i * 4 - 4;
+    const g = AC.createGain(); g.gain.value = i === 2 ? .1 : .22;
+    o.connect(g); g.connect(lp); o.start();
+  });
+  const lfo = AC.createOscillator(); lfo.frequency.value = .06;
+  const lfoG = AC.createGain(); lfoG.gain.value = 110;
+  lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start();
+  const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  const wind = AC.createBufferSource(); wind.buffer = buf; wind.loop = true;
+  const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 420; bp.Q.value = .9;
+  const wg = AC.createGain(); wg.gain.value = .05;
+  wind.connect(bp); bp.connect(wg); wg.connect(master); wind.start();
+  const wlfo = AC.createOscillator(); wlfo.frequency.value = .045;
+  const wlfoG = AC.createGain(); wlfoG.gain.value = 240;
+  wlfo.connect(wlfoG); wlfoG.connect(bp.frequency); wlfo.start();
+  return true;
+}
+function chime(){
+  if (!playing || !AC) return;
+  const freqs = [523.25, 659.25, 783.99, 987.77, 1174.66];
+  const o = AC.createOscillator(); o.type = "sine";
+  o.frequency.value = freqs[Math.floor(Math.random() * freqs.length)];
+  const g = AC.createGain(); const t0 = AC.currentTime;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.045, t0 + .06); g.gain.exponentialRampToValueAtTime(.0001, t0 + 3.4);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 3.6);
+  chimeTimer = setTimeout(chime, 4000 + Math.random() * 7000);
+}
+function toggleMusic(){
+  if (!AC && !initAudio()) return;
+  if (AC.state === "suspended") AC.resume();
+  playing = !playing;
+  const t0 = AC.currentTime;
+  master.gain.cancelScheduledValues(t0);
+  master.gain.setValueAtTime(master.gain.value, t0);
+  master.gain.linearRampToValueAtTime(playing ? .5 : 0, t0 + 1.2);
+  $("musicBtn").classList.toggle("playing", playing);
+  if (playing){ chime(); } else { clearTimeout(chimeTimer); }
+}
+$("musicBtn").addEventListener("click", toggleMusic);
+$("musicBtn").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleMusic(); } });
 
-        function showLoading() {
-            switchScreen('questionScreen', 'loadingScreen');
-            document.getElementById('loadingScreen').style.display = 'flex';
-            const loadingTexts = [ "正在解析命轨碎片...", "读取潜意识深渊...", "灵魂共鸣中...", "星轨正在成型..." ];
-            let i = 0;
-            const interval = setInterval(() => {
-                document.getElementById('loadingText').innerText = loadingTexts[i];
-                i = (i + 1) % loadingTexts.length;
-            }, 700);
+/* SECTION: flow */
+let drawn = [], idx = 0, counts = null, busy = false;
+function show(id){
+  ["homeScreen","questionScreen","loadingScreen","resultScreen"].forEach(s => $(s).classList.toggle("show", s === id));
+}
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+/* 分层抽题：每种特质至少被两道题覆盖，其余随机补足，保证八道题的全面性 */
+function startTest(){
+  const pool = shuffle(questionBank.slice());
+  const covers = (q, f) => q.A.trait === f || q.B.trait === f;
+  drawn = [];
+  TRAIT_ORDER.forEach(f => {
+    let need = 2;
+    for (const q of pool){
+      if (need <= 0) break;
+      if (drawn.indexOf(q) < 0 && covers(q, f)){ drawn.push(q); need--; }
+    }
+  });
+  for (const q of pool){
+    if (drawn.length >= DRAW_COUNT) break;
+    if (drawn.indexOf(q) < 0) drawn.push(q);
+  }
+  drawn = shuffle(drawn.slice(0, DRAW_COUNT));
+  idx = 0;
+  counts = { burnout:0, isolation:0, desire:0, action:0 };
+  show("questionScreen"); renderQuestion();
+}
+function renderQuestion(){
+  const q = drawn[idx];
+  $("progressNum").textContent = String(idx + 1).padStart(2, "0") + " / " + String(DRAW_COUNT).padStart(2, "0");
+  $("progressFill").style.width = (idx / DRAW_COUNT * 100) + "%";
+  $("questionText").textContent = q.text;
+  const a = $("optionA"), b = $("optionB");
+  a.textContent = q.A.text; b.textContent = q.B.text;
+  a.classList.remove("picked"); b.classList.remove("picked");
+  busy = false;
+}
+function selectOption(which){
+  if (busy) return; busy = true;
+  const q = drawn[idx], opt = which === "A" ? q.A : q.B;
+  counts[opt.trait]++;
+  $(which === "A" ? "optionA" : "optionB").classList.add("picked");
+  $("progressFill").style.width = ((idx + 1) / DRAW_COUNT * 100) + "%";
+  setTimeout(() => {
+    idx++;
+    if (idx < DRAW_COUNT){ renderQuestion(); }
+    else { beginLoading(); }
+  }, 420);
+}
+function beginLoading(){
+  show("loadingScreen");
+  $("layout").classList.add("loading-active");
+  const msgs = ["命轨正在闭合…", "雾起。月在水晶中醒来…", "十五相之一，将为你而升…"];
+  let mi = 0;
+  $("loadingText").textContent = msgs[0];
+  const iv = setInterval(() => { mi++; if (mi < msgs.length) $("loadingText").textContent = msgs[mi]; }, 800);
+  setTimeout(() => { clearInterval(iv); reveal(); }, 2400);
+}
+/* 判定：≥5 票三特质主导；前二合计≥6 或并列取双特质；2/2/2/2 均衡；其余单特质 */
+function pickResult(){
+  const sorted = TRAIT_ORDER.slice().sort((x, y) => counts[y] - counts[x]);
+  const t1 = sorted[0], t2 = sorted[1];
+  const a = counts[t1], b = counts[t2];
+  const vals = sorted.map(f => counts[f]);
+  if (vals[0] - vals[3] <= 1 && vals[0] <= 3) return "balanced";
+  if (a >= 5) return "triple_" + t1;
+  if (a === b || (a + b >= 6 && b >= 2)) return TRAIT_ORDER.filter(f => f === t1 || f === t2).join("_");
+  return t1;
+}
+function reveal(){
+  $("layout").classList.remove("loading-active");
+  const key = pickResult();
+  const R = RESULTS[key], cfg = MOON_CFG[key];
+  const ui = mixc(cfg.glow, [255,255,255], .28);
+  document.documentElement.style.setProperty("--accent", rgbCss(ui));
+  document.documentElement.style.setProperty("--accent-soft", "rgba(" + Math.round(cfg.glow[0]) + "," + Math.round(cfg.glow[1]) + "," + Math.round(cfg.glow[2]) + ",.35)");
+  setMoon(key);
+  document.body.classList.add("revealed");
+  const parts = R.title.split(" · ");
+  $("resultKicker").textContent = "命轨 · 第" + CN_NUM[Object.keys(RESULTS).indexOf(key)] + "相";
+  $("resultTitle").textContent = parts[0];
+  $("resultSub").textContent = parts[1] || "";
+  const box = $("resultText"); box.textContent = "";
+  let delay = 1.2;
+  R.text.split("\n\n").forEach(par => {
+    if (par.indexOf("【建议】") === 0){
+      const ad = document.createElement("div"); ad.className = "advice";
+      const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "夜 谶";
+      const body = document.createElement("span"); body.textContent = par.slice(4);
+      ad.appendChild(tag); ad.appendChild(body);
+      ad.style.animationDelay = delay + "s";
+      box.appendChild(ad);
+    } else {
+      const p = document.createElement("p"); p.textContent = par;
+      p.style.animationDelay = delay + "s";
+      box.appendChild(p);
+    }
+    delay += 1.5;
+  });
+  const ms = $("microStep"); ms.textContent = "";
+  const mtag = document.createElement("span"); mtag.className = "tag"; mtag.textContent = "今 夜 一 行";
+  const mbody = document.createElement("span"); mbody.textContent = MICRO[key];
+  ms.appendChild(mtag); ms.appendChild(mbody);
+  ms.style.animationDelay = (delay + .4) + "s";
+  const sig = $("sigils"); sig.textContent = "";
+  const domTraits = key === "balanced" ? TRAIT_ORDER : TRAIT_ORDER.filter(f => key.indexOf(f) >= 0);
+  TRAIT_ORDER.forEach(f => {
+    const item = document.createElement("div"); item.className = "sigil";
+    const orb = document.createElement("span"); orb.className = "orb";
+    const lit = counts[f] / DRAW_COUNT;
+    orb.style.color = rgbCss(TRAIT_UI[f]);
+    orb.style.opacity = (0.12 + 0.88 * lit).toFixed(2);
+    const nm = document.createElement("span"); nm.className = "sname"; nm.textContent = TRAIT_NAME[f];
+    if (domTraits.indexOf(f) >= 0) nm.style.color = "#9aa1b0";
+    item.appendChild(orb); item.appendChild(nm);
+    sig.appendChild(item);
+  });
+  sig.style.animationDelay = (delay + 1.2) + "s";
+  show("resultScreen");
+}
+$("startBtn").addEventListener("click", startTest);
+$("restartBtn").addEventListener("click", () => location.reload());
+["optionA","optionB"].forEach((id, i) => {
+  const el = $(id), which = i === 0 ? "A" : "B";
+  el.addEventListener("click", () => selectOption(which));
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); selectOption(which); } });
+});
 
-            setTimeout(() => {
-                clearInterval(interval);
-                showResult();
-            }, 2800); 
-        }
-
-        function showResult() {
-            let sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-            let max1 = sortedScores[0];
-            let max2 = sortedScores[1];
-            
-            let resKey = max1[0];
-
-            if (max1[1] >= 3) {
-                if (max1[0] === 'burnout') resKey = 'triple_burnout';
-                if (max1[0] === 'desire') resKey = 'triple_desire';
-                if (max1[0] === 'isolation') resKey = 'triple_isolation';
-                if (max1[0] === 'action') resKey = 'triple_action';
-            } else if (max1[1] === max2[1] && max1[1] > 0) {
-                let combo1 = max1[0] + "_" + max2[0];
-                let combo2 = max2[0] + "_" + max1[0];
-                if (results[combo1]) resKey = combo1;
-                else if (results[combo2]) resKey = combo2;
-            } else if (max1[1] === 1 && max2[1] === 1) {
-                resKey = 'balanced';
-            }
-
-            const res = results[resKey] || results['balanced'];
-            
-            if (typeof updateMoonLight === 'function') {
-                updateMoonLight(res.light, res.color);
-            }
-            
-            switchScreen('loadingScreen', 'resultScreen');
-            document.getElementById('rBox').style.display = 'flex';
-            document.getElementById('resultTitle').innerText = res.title;
-            typeWriter(res.text, 'resultText', 30);
-        }
-
-        function typeWriter(text, elementId, speed) {
-            const el = document.getElementById(elementId);
-            el.innerHTML = ''; 
-            const paragraphs = text.split('\n').filter(p => p.trim() !== '');
-            let pIndex = 0, charIndex = 0;
-            let currentP = document.createElement('p');
-            currentP.style.marginBottom = '12px';
-            el.appendChild(currentP);
-            if (typeTimer) clearInterval(typeTimer);
-            
-            typeTimer = setInterval(() => {
-                if (pIndex >= paragraphs.length) { clearInterval(typeTimer); return; }
-                const currentText = paragraphs[pIndex];
-                if (charIndex < currentText.length) {
-                    currentP.innerText += currentText[charIndex];
-                    charIndex++;
-                } else {
-                    pIndex++; charIndex = 0;
-                    if (pIndex < paragraphs.length) {
-                        currentP = document.createElement('p');
-                        currentP.style.marginBottom = '12px';
-                        el.appendChild(currentP);
-                    }
-                }
-            }, speed);
-        }
-
-        const threeContainer = document.getElementById('three-canvas');
-        const scene = new THREE.Scene();
-        
-        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
-        camera.position.z = 4.5;
-
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setSize(300, 300);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        threeContainer.appendChild(renderer.domElement);
-
-        const textureLoader = new THREE.TextureLoader();
-        const moonMap = textureLoader.load('https://unpkg.com/three-globe/example/img/moon.jpg');
-        const moonBumpMap = textureLoader.load('https://unpkg.com/three-globe/example/img/moon-bump.jpg');
-
-        const moonGeometry = new THREE.SphereGeometry(1.5, 64, 64);
-        const moonMaterial = new THREE.MeshStandardMaterial({
-            map: moonMap,
-            bumpMap: moonBumpMap,
-            bumpScale: 0.05,
-            color: 0xffffff,
-            roughness: 0.9,
-            metalness: 0.1
-        });
-        const moonMesh = new THREE.Mesh(moonGeometry, moonMaterial);
-        scene.add(moonMesh);
-
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.05); 
-        scene.add(ambientLight);
-
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 2);
-        directionalLight.position.set(5, 3, 5);
-        scene.add(directionalLight);
-
-        function updateMoonLight(lightColorHex, moonColorHex) {
-            const lColor = new THREE.Color(lightColorHex);
-            const mColor = new THREE.Color(moonColorHex);
-            
-            directionalLight.color.set(lColor);
-            moonMaterial.color.set(mColor);
-            
-            if (lightColorHex === 0x2d2d2d || lightColorHex === 0x1a0a0a) {
-                directionalLight.intensity = 0.8;
-                ambientLight.intensity = 0.01;
-            } else {
-                directionalLight.intensity = 2.5;
-                ambientLight.intensity = 0.1;
-            }
-        }
-
-        const clock = new THREE.Clock();
-        function animateMoon() {
-            requestAnimationFrame(animateMoon);
-            const elapsedTime = clock.getElapsedTime();
-            moonMesh.rotation.y = elapsedTime * 0.15;
-            moonMesh.rotation.x = Math.sin(elapsedTime * 0.2) * 0.1;
-            renderer.render(scene, camera);
-        }
-        animateMoon();
-
-        const canvas = document.getElementById('spaceCanvas');
-        const ctx = canvas.getContext('2d');
-        let stars = [], dust = []; 
-
-        function initStars() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            stars = []; dust = [];
-            for (let i = 0; i < 150; i++) {
-                stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, radius: Math.random() * 1.2, alpha: Math.random(), speed: (Math.random() * 0.02) + 0.005 });
-            }
-            for (let i = 0; i < 15; i++) {
-                dust.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, radius: (Math.random() * 50) + 20, vx: (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.5) * 0.2, alpha: Math.random() * 0.08 + 0.02 });
-            }
-        }
-
-        function drawBackground() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            dust.forEach(d => {
-                d.x += d.vx; d.y += d.vy;
-                if (d.x < -80) d.x = canvas.width + 80; if (d.x > canvas.width + 80) d.x = -80;
-                if (d.y < -80) d.y = canvas.height + 80; if (d.y > canvas.height + 80) d.y = -80;
-                let gradient = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.radius);
-                gradient.addColorStop(0, `rgba(120, 80, 180, ${d.alpha})`); 
-                gradient.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.beginPath(); ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2); ctx.fillStyle = gradient; ctx.fill();
-            });
-            stars.forEach(star => {
-                ctx.beginPath(); ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`; ctx.fill();
-                star.alpha += star.speed;
-                if (star.alpha > 1 || star.alpha < 0) star.speed = -star.speed;
-            });
-            requestAnimationFrame(drawBackground);
-        }
-        initStars();
-        drawBackground();
-        window.addEventListener('resize', initStars);
-    </script>
+/* SECTION: boot */
+window.addEventListener("resize", resize);
+resize();
+getMoon("neutral");
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
