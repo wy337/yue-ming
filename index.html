@@ -45,7 +45,15 @@ body{
   66%{ transform:translate(18px,-20px); } 100%{ transform:translate(0,0); }
 }
 /* SECTION: candles */
-.candles{ position:fixed; bottom:-6px; z-index:5; pointer-events:none; opacity:.9; }
+.candles{ position:fixed; bottom:-6px; z-index:5; pointer-events:none; opacity:.5; filter:brightness(.72) saturate(.8); transition:opacity 4s ease, filter 4s ease; animation:gutter 6.5s ease-in-out infinite; }
+.candles.right{ animation-delay:-2.7s; }
+body.revealed .candles{ animation:none; opacity:1; filter:brightness(1.12) saturate(1.06); }
+@keyframes gutter{
+  0%,100%{ opacity:.5; } 9%{ opacity:.26; } 15%{ opacity:.62; }
+  27%{ opacity:.18; } 33%{ opacity:.55; } 46%{ opacity:.32; }
+  52%{ opacity:.7; } 64%{ opacity:.24; } 71%{ opacity:.58; }
+  84%{ opacity:.38; } 92%{ opacity:.66; }
+}
 .candles.left{ left:2vw; } .candles.right{ right:2vw; transform:scaleX(-1); }
 .candles svg{ display:block; width:clamp(120px,16vw,230px); height:auto; }
 .flame{ transform-origin:center bottom; animation:flick 2.6s ease-in-out infinite; }
@@ -211,7 +219,7 @@ body.revealed #spaceCanvas{ opacity:.78; }
   h1{ letter-spacing:.3em; text-indent:.3em; }
 }
 @media (prefers-reduced-motion:reduce){
-  .spin-slow,.spin-reverse,.spin-fast,.pointer-group,.grain,.moon-stage,.flame,.candle-halo{ animation:none !important; }
+  .spin-slow,.spin-reverse,.spin-fast,.pointer-group,.grain,.moon-stage,.flame,.candle-halo,.candles{ animation:none !important; }
   .result-kicker,.result-title,.result-sub,.result-text p,.advice,.micro-step,.sigils{ animation:none !important; opacity:1 !important; filter:none !important; }
 }
 </style>
@@ -603,6 +611,13 @@ function renderMoonBody(cfg, r){
       ctx.fillRect(px, py, 1.2, 1.2);
     }
   }
+  // 暗面边缘一线冷光：蚀相般的背光轮廓
+  ctx.save();
+  ctx.strokeStyle = "rgba(190,210,255,.20)";
+  ctx.lineWidth = Math.max(1, r * .02);
+  ctx.shadowColor = "rgba(160,190,255,.55)"; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(c, c, r * .965, lightAng + Math.PI - 1.25, lightAng + Math.PI + 1.25); ctx.stroke();
+  ctx.restore();
   ctx.restore();
   return cv;
 }
@@ -619,15 +634,16 @@ function renderInterior(key){
       const nx = (x - c) / R, ny = (y - c) / R, d2 = nx * nx + ny * ny;
       const i = (y * S + x) * 4;
       if (d2 > 1){ d[i + 3] = 0; continue; }
-      const fall = Math.pow(1 - d2, .75);
+      const fall = Math.pow(1 - d2, .95);
       const w1 = fbm(n2, x * .008 + 7, y * .008 + 7, 3);
       const w2 = fbm(n2, x * .008 + 31, y * .008 + 57, 3);
       const f = fbm(n, (x + (w1 - .5) * 90) * .013, (y + (w2 - .5) * 90) * .013, 4);
       const fog = smooth(.42, .80, f) * fall;
       const cg = Math.pow(1 - Math.sqrt(d2), 1.6);
-      const e = fog * .50 + cg * .20;
+      const limbD = .45 + .55 * Math.sqrt(1 - d2);
+      const e = (fog * .50 + cg * .20) * limbD;
       for (let k = 0; k < 3; k++){
-        d[i + k] = Math.min(255, dp[k] + gl[k] * e);
+        d[i + k] = Math.min(255, dp[k] * limbD + gl[k] * e);
       }
       d[i + 3] = 255 * smooth(1, .97, d2);
     }
@@ -654,6 +670,22 @@ function renderInterior(key){
     ctx.stroke();
   }
   ctx.globalCompositeOperation = "source-over";
+  // 球内蚀刻命轨：倾斜细环与刻度
+  ctx.strokeStyle = "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",.14)";
+  ctx.lineWidth = .8;
+  ctx.save(); ctx.translate(c, c); ctx.rotate(-.42); ctx.scale(1, .38);
+  ctx.beginPath(); ctx.arc(0, 0, R * .78, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.translate(c, c); ctx.rotate(.6); ctx.scale(1, .30);
+  ctx.strokeStyle = "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",.09)";
+  ctx.beginPath(); ctx.arc(0, 0, R * .9, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "rgba(" + gl[0] + "," + gl[1] + "," + gl[2] + ",.22)";
+  for (let k = 0; k < 24; k++){
+    const a = k / 24 * Math.PI * 2;
+    const x = c + Math.cos(a) * R * .86, y = c + Math.sin(a) * R * .86;
+    ctx.fillRect(x - .5, y - .5, 1, 1);
+  }
   ctx.restore();
   return cv;
 }
@@ -708,11 +740,54 @@ function renderGlass(key){
   ctx.shadowColor = "rgba(255,240,210,.5)"; ctx.shadowBlur = 6;
   ctx.beginPath(); ctx.arc(c, c, R * .88, .35, 1.15); ctx.stroke();
   ctx.restore();
+  // 玻璃厚度：内壁一圈极淡反射环
+  ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = R * .018;
+  ctx.beginPath(); ctx.arc(c, c, R * .93, 0, Math.PI * 2); ctx.stroke();
+  // 边缘色散：冷暖两道偏移细弧
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(150,190,255,.22)";
+  ctx.beginPath(); ctx.arc(c - 1, c - 1, R - 1.5, Math.PI * .95, Math.PI * 1.75); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,170,110,.16)";
+  ctx.beginPath(); ctx.arc(c + 1, c + 1, R - 1.5, Math.PI * -.05, Math.PI * .75); ctx.stroke();
+  // 次级镜面高光：右下一道细长窗影
+  ctx.save();
+  ctx.translate(c + R * .42, c + R * .40); ctx.rotate(.7); ctx.scale(1, .3);
+  g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .16);
+  g.addColorStop(0, "rgba(255,250,235,.30)"); g.addColorStop(1, "rgba(255,250,235,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .16, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  return cv;
+}
+/* 球内漂雾：独立一层，反向慢转掠过月面，制造幽深 */
+function renderVeil(key){
+  const cfg = MOON_CFG[key], S = MOON_S, R = S * .40, c = S / 2;
+  const cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+  const ctx = cv.getContext("2d");
+  const n = makeNoise(cfg.seed + 313), n2 = makeNoise(cfg.seed + 777);
+  const img = ctx.createImageData(S, S), d = img.data;
+  const gl = cfg.glow;
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const nx = (x - c) / R, ny = (y - c) / R, d2 = nx * nx + ny * ny;
+      const i = (y * S + x) * 4;
+      if (d2 > 1){ d[i + 3] = 0; continue; }
+      const w = fbm(n2, x * .006 + 91, y * .006 + 17, 3);
+      const f = fbm(n, (x + (w - .5) * 140) * .010, (y + (w - .5) * 60) * .022, 4);
+      const wisp = smooth(.55, .85, f);
+      const dark = smooth(.5, .8, fbm(n, x * .008 + 400, y * .008 + 400, 3));
+      const edge = smooth(1, .82, d2);
+      const a = (wisp * .30 + dark * .22) * edge;
+      const tint = wisp > dark;
+      d[i] = tint ? gl[0] : 6; d[i + 1] = tint ? gl[1] : 8; d[i + 2] = tint ? gl[2] : 14;
+      d[i + 3] = 255 * a;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
   return cv;
 }
 const moonCache = {};
 function getMoon(key){
-  if (!moonCache[key]) moonCache[key] = { interior: renderInterior(key), glass: renderGlass(key) };
+  if (!moonCache[key]) moonCache[key] = { interior: renderInterior(key), glass: renderGlass(key), veil: renderVeil(key) };
   return moonCache[key];
 }
 
@@ -789,6 +864,14 @@ function drawGlassLayer(key, alpha){
   mctx.drawImage(getMoon(key).glass, 0, 0);
   mctx.globalAlpha = 1;
 }
+function drawVeilLayer(key, alpha, rot){
+  mctx.globalAlpha = alpha;
+  mctx.save();
+  mctx.translate(MOON_S / 2, MOON_S / 2); mctx.rotate(rot); mctx.translate(-MOON_S / 2, -MOON_S / 2);
+  mctx.drawImage(getMoon(key).veil, 0, 0);
+  mctx.restore();
+  mctx.globalAlpha = 1;
+}
 function drawMotes(t, dt){
   if (!activeTrait) return;
   const col = traitColor(activeTrait);
@@ -854,6 +937,16 @@ function frame(t){
   hg.addColorStop(1, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",0)");
   sctx.fillStyle = hg;
   sctx.fillRect(moonCenter.x - haloR, moonCenter.y - haloR, haloR * 2, haloR * 2);
+  // 镜头幽影：球外回声环与横向光痕
+  sctx.strokeStyle = "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",.06)";
+  sctx.lineWidth = 1;
+  sctx.beginPath(); sctx.arc(moonCenter.x, moonCenter.y, moonCenter.r * 1.34, 0, Math.PI * 2); sctx.stroke();
+  const flare = sctx.createLinearGradient(moonCenter.x - moonCenter.r * 2.4, 0, moonCenter.x + moonCenter.r * 2.4, 0);
+  flare.addColorStop(0, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",0)");
+  flare.addColorStop(.5, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",.10)");
+  flare.addColorStop(1, "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + ",0)");
+  sctx.fillStyle = flare;
+  sctx.fillRect(moonCenter.x - moonCenter.r * 2.4, moonCenter.y - .7, moonCenter.r * 4.8, 1.4);
   sctx.save();
   sctx.translate(moonCenter.x, moonCenter.y + moonCenter.r * 1.62);
   sctx.scale(1, .30);
@@ -866,6 +959,8 @@ function frame(t){
   mctx.clearRect(0, 0, MOON_S, MOON_S);
   const breathe = 1 + .006 * Math.sin(t * .0009);
   const rot = reduced ? 0 : t * .00003;
+  const veilRot = reduced ? 0 : -t * .000018;
+  const veilA = .45 + .18 * Math.sin(t * .0004);
   mctx.save();
   mctx.translate(MOON_S / 2, MOON_S / 2); mctx.scale(breathe, breathe); mctx.translate(-MOON_S / 2, -MOON_S / 2);
   if (nextMoon){
@@ -873,16 +968,38 @@ function frame(t){
     const e = blend * blend * (3 - 2 * blend);
     drawInteriorLayer(currentMoon, 1 - e, rot);
     drawInteriorLayer(nextMoon, e, rot);
+    drawVeilLayer(currentMoon, (1 - e) * veilA, veilRot);
+    drawVeilLayer(nextMoon, e * veilA, veilRot);
     drawMotes(t, dt);
     drawGlassLayer(currentMoon, 1 - e);
     drawGlassLayer(nextMoon, e);
     if (blend >= 1){ currentMoon = nextMoon; nextMoon = null; activeTrait = currentMoon === "neutral" ? null : currentMoon; spawnMotes(activeTrait); }
   } else {
     drawInteriorLayer(currentMoon, 1, rot);
+    drawVeilLayer(currentMoon, veilA, veilRot);
     drawMotes(t, dt);
     drawGlassLayer(currentMoon, 1);
   }
+  // 暗云影掠过球面：命运经过的痕迹
+  mctx.save();
+  mctx.beginPath(); mctx.arc(MOON_S / 2, MOON_S / 2, MOON_S * .40, 0, Math.PI * 2); mctx.clip();
+  const bandX = MOON_S / 2 + Math.sin(t * .00006) * MOON_S * .55;
+  const band = mctx.createLinearGradient(bandX - MOON_S * .18, 0, bandX + MOON_S * .18, 0);
+  band.addColorStop(0, "rgba(0,0,0,0)"); band.addColorStop(.5, "rgba(2,3,8,.26)"); band.addColorStop(1, "rgba(0,0,0,0)");
+  mctx.fillStyle = band; mctx.fillRect(0, 0, MOON_S, MOON_S);
   mctx.restore();
+  mctx.restore();
+  // 环游的命运火星：沿球缘缓慢巡行，带短尾
+  const sparkA = t * .00024;
+  const sr = moonCenter.r * 1.015;
+  for (let k = 0; k < 4; k++){
+    const a = sparkA - k * .05;
+    const x = moonCenter.x + Math.cos(a) * sr, y = moonCenter.y + Math.sin(a) * sr;
+    sctx.globalAlpha = (k === 0 ? .8 : .35 / k);
+    sctx.fillStyle = "rgb(" + gc[0] + "," + gc[1] + "," + gc[2] + ")";
+    sctx.beginPath(); sctx.arc(x, y, k === 0 ? 1.8 : 1.1, 0, Math.PI * 2); sctx.fill();
+  }
+  sctx.globalAlpha = 1;
   requestAnimationFrame(frame);
 }
 
@@ -900,41 +1017,147 @@ function frame(t){
 })();
 
 /* SECTION: audio */
-let AC = null, master = null, playing = false, chimeTimer = null;
+let AC = null, master = null, bus = null, playing = false, musicTimer = null, chordIdx = 0;
+/* 原创生成式配乐（参考 Cornfield Chase / 清醒梦境 的气质，非版权录音）：
+   小调琶音 ostinato 循环推进 + 持续低音 + 慢呼吸和声垫 + 长混响 */
+const SCORE = [
+  { bass: 55.00, pad: [220.00, 261.63, 329.63, 493.88], arp: [220.00, 261.63, 329.63, 493.88] },
+  { bass: 43.65, pad: [174.61, 220.00, 261.63, 392.00], arp: [174.61, 220.00, 261.63, 392.00] },
+  { bass: 36.71, pad: [146.83, 174.61, 220.00, 329.63], arp: [146.83, 174.61, 220.00, 329.63] },
+  { bass: 41.20, pad: [164.81, 207.65, 246.94, 349.23], arp: [164.81, 207.65, 246.94, 349.23] }
+];
+const CYCLE_LEVEL = [0.62, 0.8, 1.0, 0.86];
+const BLOCK = 9.6;
+/* 叹息动机：下行小三度的钟音旋律，每块两音，留白扣人心 */
+const MELODY = [659.25, 523.25, 440.00, 493.88, 587.33, 523.25, 440.00, 329.63];
+let melodyIdx = 0;
 function initAudio(){
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return false;
   AC = new Ctx();
   master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
-  const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 240; lp.connect(master);
-  [55, 82.41, 110.5].forEach((f, i) => {
-    const o = AC.createOscillator(); o.type = i === 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = i * 4 - 4;
-    const g = AC.createGain(); g.gain.value = i === 2 ? .1 : .22;
-    o.connect(g); g.connect(lp); o.start();
-  });
-  const lfo = AC.createOscillator(); lfo.frequency.value = .06;
-  const lfoG = AC.createGain(); lfoG.gain.value = 110;
-  lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start();
-  const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), ch = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
-  const wind = AC.createBufferSource(); wind.buffer = buf; wind.loop = true;
-  const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 420; bp.Q.value = .9;
-  const wg = AC.createGain(); wg.gain.value = .05;
-  wind.connect(bp); bp.connect(wg); wg.connect(master); wind.start();
-  const wlfo = AC.createOscillator(); wlfo.frequency.value = .045;
-  const wlfoG = AC.createGain(); wlfoG.gain.value = 240;
-  wlfo.connect(wlfoG); wlfoG.connect(bp.frequency); wlfo.start();
+  bus = AC.createGain(); bus.gain.value = 1; bus.connect(master);
+  const len = Math.floor(AC.sampleRate * 4.6);
+  const ir = AC.createBuffer(2, len, AC.sampleRate);
+  for (let c = 0; c < 2; c++){
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+  }
+  const rev = AC.createConvolver(); rev.buffer = ir;
+  const revG = AC.createGain(); revG.gain.value = .7;
+  bus.connect(rev); rev.connect(revG); revG.connect(master);
   return true;
 }
+/* 钢琴式拨弦：柔泛音列、快起长衰 */
+function pluck(freq, t, peak, dur, pan){
+  const det = 1 + (Math.random() - .5) * .002;
+  let dest = bus;
+  if (pan && AC.createStereoPanner){
+    const p = AC.createStereoPanner(); p.pan.value = pan; p.connect(bus); dest = p;
+  }
+  [[1, 1], [2, .38], [3, .16], [4.16, .06]].forEach(pr => {
+    const o = AC.createOscillator(); o.type = "sine"; o.frequency.value = freq * pr[0] * det;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak * pr[1], t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .1);
+  });
+}
+/* 管风琴声部：additive 泛音柱 + 微失谐合唱 + 宽声像，跨块绵长呼吸 */
+function organChord(freqs, t, dur, level){
+  const stops = [[1, .5, 2], [2, .28, 1], [3, .16, 1], [4, .08, 1], [6, .04, 1], [8, .025, 1]];
+  freqs.forEach((f, fi) => {
+    let dest = bus;
+    if (AC.createStereoPanner){
+      const p = AC.createStereoPanner(); p.pan.value = (fi % 2 ? .32 : -.32); p.connect(bus); dest = p;
+    }
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1400; lp.connect(dest);
+    stops.forEach(st => {
+      for (let d = 0; d < st[2]; d++){
+        const o = AC.createOscillator(); o.type = "sine";
+        o.frequency.value = f * st[0];
+        o.detune.value = st[2] > 1 ? (d === 0 ? -3 : 3) : 0;
+        const g = AC.createGain();
+        const pk = .016 * st[1] * level;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(pk, t + dur * .42);
+        g.gain.linearRampToValueAtTime(0, t + dur);
+        o.connect(g); g.connect(lp); o.start(t); o.stop(t + dur + .1);
+      }
+    });
+  });
+}
+function bassNote(f, t, dur){
+  [[1, .085], [2, .02], [0.5, .05]].forEach(pr => {
+    const o = AC.createOscillator(); o.type = "sine"; o.frequency.value = f * pr[0];
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(pr[1], t + .6);
+    g.gain.setValueAtTime(pr[1], t + dur - 1);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + .1);
+  });
+}
+/* 清亮钟音：柔泛音、慢起长衰减，音量克制 */
 function chime(){
-  if (!playing || !AC) return;
-  const freqs = [523.25, 659.25, 783.99, 987.77, 1174.66];
-  const o = AC.createOscillator(); o.type = "sine";
-  o.frequency.value = freqs[Math.floor(Math.random() * freqs.length)];
-  const g = AC.createGain(); const t0 = AC.currentTime;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.045, t0 + .06); g.gain.exponentialRampToValueAtTime(.0001, t0 + 3.4);
-  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 3.6);
-  chimeTimer = setTimeout(chime, 4000 + Math.random() * 7000);
+  if (!AC) return;
+  const freqs = [523.25, 659.25, 783.99, 987.77];
+  const f = freqs[Math.floor(Math.random() * freqs.length)];
+  const t0 = AC.currentTime;
+  [[1, 1], [2.76, .18], [5.4, .05]].forEach(pr => {
+    const o = AC.createOscillator(); o.type = "sine"; o.frequency.value = f * pr[0];
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(.035 * pr[1], t0 + .05);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + 4.5);
+    o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + 4.7);
+  });
+}
+/* 低钟：非谐泛音，长衰减，几乎听不见起点 */
+function deepBell(freq, peak, dur){
+  if (!AC) return;
+  const t0 = AC.currentTime;
+  const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; lp.connect(master);
+  [[1, 1], [2.02, .35], [2.9, .12]].forEach(pr => {
+    const o = AC.createOscillator(); o.type = "sine"; o.frequency.value = freq * pr[0];
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(peak * pr[1], t0 + .4);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(lp); o.start(t0); o.stop(t0 + dur + .2);
+  });
+}
+/* 叹息钟音：长衰减柔钟，旋律声部 */
+function bellVoice(freq, t, peak, dur, pan){
+  let dest = bus;
+  if (pan && AC.createStereoPanner){
+    const p = AC.createStereoPanner(); p.pan.value = pan; p.connect(bus); dest = p;
+  }
+  [[1, 1], [2, .22], [3.01, .06]].forEach(pr => {
+    const o = AC.createOscillator(); o.type = "sine"; o.frequency.value = freq * pr[0];
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak * pr[1], t + .08);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .1);
+  });
+}
+function playBlock(){
+  if (!playing) return;
+  const ci = chordIdx % SCORE.length;
+  const level = CYCLE_LEVEL[ci];
+  const c = SCORE[ci]; chordIdx++;
+  const t0 = AC.currentTime + .06;
+  bassNote(c.bass, t0, BLOCK + .8);
+  organChord(c.pad, t0, BLOCK * 1.6, level);
+  // 命运心跳：块中一记极轻低脉冲
+  pluck(c.bass * 2, t0 + BLOCK * .5, .035 * level, 4.0, 0);
+  // 叹息旋律：每块两音，长衰减，左右轻移
+  bellVoice(MELODY[melodyIdx % MELODY.length], t0 + 1.4, .05 * level, 7, -.2); melodyIdx++;
+  bellVoice(MELODY[melodyIdx % MELODY.length], t0 + 5.8, .042 * level, 7, .25); melodyIdx++;
+  if (Math.random() < .10) setTimeout(() => { if (playing) chime(); }, BLOCK * 500);
+  musicTimer = setTimeout(playBlock, (BLOCK - .2) * 1000);
 }
 function toggleMusic(){
   if (!AC && !initAudio()) return;
@@ -943,9 +1166,10 @@ function toggleMusic(){
   const t0 = AC.currentTime;
   master.gain.cancelScheduledValues(t0);
   master.gain.setValueAtTime(master.gain.value, t0);
-  master.gain.linearRampToValueAtTime(playing ? .5 : 0, t0 + 1.2);
+  master.gain.linearRampToValueAtTime(playing ? .45 : 0, t0 + (playing ? 4 : 2));
   $("musicBtn").classList.toggle("playing", playing);
-  if (playing){ chime(); } else { clearTimeout(chimeTimer); }
+  if (playing){ clearTimeout(musicTimer); chordIdx = 0; playBlock(); }
+  else { clearTimeout(musicTimer); }
 }
 $("musicBtn").addEventListener("click", toggleMusic);
 $("musicBtn").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleMusic(); } });
@@ -1031,6 +1255,7 @@ function reveal(){
   document.documentElement.style.setProperty("--accent-soft", "rgba(" + Math.round(cfg.glow[0]) + "," + Math.round(cfg.glow[1]) + "," + Math.round(cfg.glow[2]) + ",.35)");
   setMoon(key);
   document.body.classList.add("revealed");
+  if (playing) deepBell(65.41, .11, 10);
   const parts = R.title.split(" · ");
   $("resultKicker").textContent = "命轨 · 第" + CN_NUM[Object.keys(RESULTS).indexOf(key)] + "相";
   $("resultTitle").textContent = parts[0];
